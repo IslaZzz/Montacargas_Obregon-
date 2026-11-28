@@ -1,0 +1,53 @@
+/* Páginas públicas: sin menú lateral ni sesión */
+.publico {
+  min-height: 100vh;
+  background: var(--off-white-background);
+  color: var(--text-foreground);
+  font-family: var(--main-font-inter);
+}
+
+.publico-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px max(16px, calc((100% - 1400px) / 2));
+  background: var(--beige-background);
+}
+
+.publico-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.5rem;
+}
+
+.publico-telefono,
+.publico-llamar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--primary-teal);
+  text-decoration: none;
+}
+
+.publico-telefono span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.publico-telefono small {
+  color: var(--text-foreground);
+}
+
+.publico-llamar {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--primary-teal);
+  color: var(--off-white-background);
+  font-weight: 600;
+}
+
+.publico-contenido {
+  max-width: 1400px;
+  margin: 0 auto;
+}
