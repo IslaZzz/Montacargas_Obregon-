@@ -15,10 +15,14 @@ import {
 import { ESTADOS_CONTRATO } from "../contratos/contratosUtils";
 import BotonVerPdf from "./BotonVerPdf";
 import { cambiarEstadoCotizacion, obtenerCotizacion } from "./cotizacionesApi";
-import type { Cotizacion, EventoHistorial } from "./cotizacionesTypes";
+import type { Cotizacion } from "./cotizacionesTypes";
+import ModalCorreoCotizacion from "./ModalCorreoCotizacion";
+import ModalEnviarCotizacion from "./ModalEnviarCotizacion";
+import type { ResultadoWhatsApp } from "./ModalEnviarCotizacion";
 import {
   chipDeEstado,
   ESTADOS_RENTA,
+  motivoSinPdf,
   nombreCompleto,
   textoDias,
 } from "./cotizacionesUtils";
@@ -68,30 +72,6 @@ const momento = (texto: string) =>
 const momentoEnTexto = (texto: string) =>
   `${esHoy(texto) ? "hoy" : `el ${formatoFecha(texto)}`} a las ${hora(texto)}`;
 
-const ICONO_EVENTO: Record<EventoHistorial["tipo"], string> = {
-  RECHAZADA: "cancel",
-  REENVIADA: "send",
-  CORREGIDA: "edit",
-  AUTORIZADA: "check_circle",
-};
-
-// "Rechazada el 07/10/2026: El descuento excede el máximo", "Reenviada el 08/10/2026" (HU-32)
-function textoEvento(e: EventoHistorial) {
-  const fecha = formatoFecha(e.fecha);
-  const conComentario = (texto: string) =>
-    e.comentario ? `${texto}: ${e.comentario}` : texto;
-  switch (e.tipo) {
-    case "RECHAZADA":
-      return conComentario(`Rechazada el ${fecha}`);
-    case "REENVIADA":
-      return `Reenviada el ${fecha}`;
-    case "CORREGIDA":
-      return `Corregida el ${fecha}, sin descuento`;
-    case "AUTORIZADA":
-      return conComentario(`Autorizada el ${fecha}`);
-  }
-}
-
 const textoDescuento = (c: Cotizacion) =>
   c.descuentoTipo === "PORCENTAJE"
     ? `del ${c.descuentoValor}%`
@@ -102,16 +82,13 @@ export default function DetalleCotizacion() {
   const navigate = useNavigate();
   // Lo que manda la pantalla de la que venimos:
   // - creada: el folio de la cotización recién creada en "Nueva cotización" (HU-12)
-  // - precioGuardado: se acaba de guardar en "Precio de la cotización" (HU-13 a HU-17) o en "Corregir cotización"
-  // - corregida: lo que se guardó fue la corrección de una cotización rechazada (HU-32)
+  // - precioGuardado: se acaba de guardar en "Precio de la cotización" (HU-13 a HU-17)
   const estadoNavegacion = useLocation().state as {
     creada?: string;
     precioGuardado?: boolean;
-    corregida?: boolean;
   } | null;
   const folioCreado = estadoNavegacion?.creada;
   const recienGuardada = Boolean(estadoNavegacion?.precioGuardado);
-  const recienCorregida = Boolean(estadoNavegacion?.corregida);
 
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
   const [error, setError] = useState("");
@@ -122,6 +99,13 @@ export default function DetalleCotizacion() {
 
   // True justo después de marcar la respuesta: muestra el aviso de arriba
   const [recienMarcada, setRecienMarcada] = useState(false);
+
+  // Ventana de envío abierta (HU-19): las opciones o el formulario de correo
+  const [dialogoEnvio, setDialogoEnvio] = useState<"opciones" | "correo" | null>(null);
+  // Cómo terminó el envío por WhatsApp: muestra el aviso de arriba
+  const [avisoWhatsApp, setAvisoWhatsApp] = useState<ResultadoWhatsApp | null>(null);
+  // Correo al que se acaba de mandar: muestra «Correo enviado» (TC-19-07)
+  const [correoEnviado, setCorreoEnviado] = useState<string | null>(null);
 
   useTitulo(cotizacion ? `Cotización ${cotizacion.folio}` : "Cotización");
 
@@ -195,10 +179,6 @@ export default function DetalleCotizacion() {
   const autorizada = esBorrador && autorizacion?.resultado === "AUTORIZADA";
   const respuestaGerencia =
     autorizacion && (autorizada || rechazada) ? autorizacion : null;
-  // Se corrigió al menos una vez después de un rechazo: el detalle muestra el historial (HU-32)
-  const huboCorreccion = c.historial.some(
-    (e) => e.tipo === "REENVIADA" || e.tipo === "CORREGIDA",
-  );
 
   // Borrador al que todavía le falta el precio: se sigue con "Continuar con el precio"
   const faltaPrecio = esBorrador && !c.precioDefinido;
@@ -206,6 +186,9 @@ export default function DetalleCotizacion() {
   const precioListo = esBorrador && c.precioDefinido;
   // En autorización, BotonVerPdf se muestra deshabilitado con «Esperando autorización» (HU-16).
   const mostrarPdf = !faltaPrecio && !rechazada;
+  // «Enviar» (HU-19): Borrador con el precio listo, o Enviada para reenviarla.
+  // No se envía sin equipos ni mientras espera autorización
+  const puedeEnviar = (precioListo || c.estado === "ENVIADA") && !motivoSinPdf(c);
 
   // Totales
   const subtotalEquipos = redondear(
@@ -305,18 +288,16 @@ export default function DetalleCotizacion() {
         </div>
       )}
 
-      {/* Aviso al terminar "Precio de la cotización" (HU-15 y HU-17) o "Corregir cotización" (HU-32) */}
+      {/* Aviso al terminar "Precio de la cotización" (HU-15 y HU-17) */}
       {recienGuardada && (enAutorizacion || precioListo) && (
         <div className="aviso-exito" role="status">
           <span className="material-symbols-rounded">check_circle</span>
           <div>
-            <strong>
-              Cotización {c.folio} {recienCorregida ? "corregida" : "guardada"}
-            </strong>
+            <strong>Cotización {c.folio} guardada</strong>
             <p>
               {enAutorizacion
-                ? `${recienCorregida ? "Sigue con" : "Lleva"} un descuento ${textoDescuento(c)}, así que ${recienCorregida ? "volvió" : "pasó"} a «En autorización». Gerencia ya recibió la solicitud y te avisaremos en Avisos cuando responda.`
-                : `${recienCorregida ? "Ya no lleva descuento, así que quedó en Borrador. " : ""}Ya puedes generar el PDF y enviarla al cliente.`}
+                ? `Lleva un descuento ${textoDescuento(c)}, así que pasó a «En autorización». Gerencia ya recibió la solicitud y te avisaremos en Avisos cuando responda.`
+                : "Ya puedes generar el PDF y enviarla al cliente."}
             </p>
           </div>
         </div>
@@ -361,11 +342,9 @@ export default function DetalleCotizacion() {
           <div>
             <strong>Rechazada: {autorizacion.comentario}</strong>
             <p>
-              {/* La hora ya termina en «p. m.», por eso sigue «;» y no otro punto */}
               {autorizacion.respondidaPor} rechazó el descuento{" "}
-              {momentoEnTexto(autorizacion.fechaRespuesta)}; así no se puede
-              enviar al cliente. Corrígela para mandarla otra vez a
-              autorización o quitarle el descuento.
+              {momentoEnTexto(autorizacion.fechaRespuesta)}. Esta cotización ya
+              no se puede enviar al cliente.
             </p>
           </div>
         </div>
@@ -388,6 +367,36 @@ export default function DetalleCotizacion() {
             <p>
               Se marcó hoy, {formatoFecha(c.fechaRespuesta!)}. Si el cliente
               pide otra propuesta, crea una cotización nueva.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Después de WhatsApp: el sistema no puede confirmar el envío, así que no cambia el estado (HU-19) */}
+      {avisoWhatsApp && (
+        <div className="aviso-info" role="status">
+          <span className="material-symbols-rounded" aria-hidden="true">
+            chat
+          </span>
+          <p>
+            {avisoWhatsApp === "descargado"
+              ? `Se descargó ${c.folio}.pdf y se abrió WhatsApp con el mensaje: adjunta el PDF en el chat y presiona Enviar. `
+              : "Se abrió el menú de compartir con el PDF y el mensaje. "}
+            La cotización sigue en «{c.estado === "ENVIADA" ? "Enviada" : "Borrador"}» porque
+            el sistema no puede confirmar el envío por WhatsApp.
+          </p>
+        </div>
+      )}
+
+      {/* Después de enviar por correo (HU-19, criterio 6) */}
+      {correoEnviado && (
+        <div className="aviso-exito" role="status">
+          <span className="material-symbols-rounded">check_circle</span>
+          <div>
+            <strong>Correo enviado</strong>
+            <p>
+              La cotización {c.folio} se envió a {correoEnviado} con el PDF
+              adjunto. Quedó en «Enviada».
             </p>
           </div>
         </div>
@@ -470,26 +479,32 @@ export default function DetalleCotizacion() {
                 </>
               )}
 
-              {/* Gerencia rechazó el descuento: se corrige y se vuelve a mandar (HU-32) */}
-              {rechazada && (
-                <Link
-                  to={`/cotizaciones/${c.id}/corregir`}
-                  className="btn btn-primary btn-grande"
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    edit
-                  </span>
-                  Corregir cotización
-                </Link>
-              )}
-
-              {/* En Enviada, en celular el botón va debajo de "¿Qué respondió el cliente?" */}
+              {/* En Enviada, en celular el botón va debajo de "¿Qué respondió el cliente?".
+                  Con «Enviar» al lado, «Ver PDF» va con borde, como en el prototipo */}
               {mostrarPdf && (
                 <BotonVerPdf
                   cotizacion={c}
-                  primario={esBorrador}
+                  primario={esBorrador && !puedeEnviar}
                   className={c.estado === "ENVIADA" ? "solo-laptop" : ""}
                 />
+              )}
+
+              {/* Enviar por WhatsApp o correo (HU-19) */}
+              {puedeEnviar && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-grande"
+                  onClick={() => {
+                    setAvisoWhatsApp(null);
+                    setCorreoEnviado(null);
+                    setDialogoEnvio("opciones");
+                  }}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    send
+                  </span>
+                  Enviar
+                </button>
               )}
             </>
           )}
@@ -572,26 +587,6 @@ export default function DetalleCotizacion() {
                   <Dato etiqueta="Comentario">{respuestaGerencia.comentario}</Dato>
                 )}
               </dl>
-            </section>
-          )}
-
-          {/* Rechazos y correcciones (HU-32) */}
-          {huboCorreccion && (
-            <section className="tarjeta">
-              <h2>Historial</h2>
-              <ol className="historial">
-                {c.historial.map((e, i) => (
-                  <li key={`${e.tipo}-${i}`} className={`historial-${e.tipo.toLowerCase()}`}>
-                    <span className="material-symbols-rounded" aria-hidden="true">
-                      {ICONO_EVENTO[e.tipo]}
-                    </span>
-                    <div>
-                      <strong>{textoEvento(e)}</strong>
-                      <span className="historial-usuario">{e.usuario}</span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
             </section>
           )}
 
@@ -702,6 +697,34 @@ export default function DetalleCotizacion() {
           )}
         </div>
       </div>
+
+      {/* «Enviar cotización» (HU-19): primero se elige WhatsApp o correo */}
+      {dialogoEnvio === "opciones" && (
+        <ModalEnviarCotizacion
+          cotizacion={c}
+          onCerrar={() => setDialogoEnvio(null)}
+          onWhatsApp={(resultado) => {
+            setDialogoEnvio(null);
+            setAvisoWhatsApp(resultado);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          onCorreo={() => setDialogoEnvio("correo")}
+        />
+      )}
+
+      {/* Formulario de correo: al enviarse, la cotización regresa ya en Enviada */}
+      {dialogoEnvio === "correo" && (
+        <ModalCorreoCotizacion
+          cotizacion={c}
+          onCerrar={() => setDialogoEnvio(null)}
+          onEnviado={(actualizada, para) => {
+            setCotizacion(actualizada);
+            setDialogoEnvio(null);
+            setCorreoEnviado(para);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
 
       {/* Confirmación de la respuesta del cliente */}
       <Modal
