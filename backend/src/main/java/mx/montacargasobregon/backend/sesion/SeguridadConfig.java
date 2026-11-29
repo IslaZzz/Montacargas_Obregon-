@@ -44,6 +44,8 @@ public class SeguridadConfig {
         http
                 // La cookie de sesión es SameSite=Strict (application.properties): otro sitio no puede usarla
                 .csrf(AbstractHttpConfigurer::disable)
+                // La vista previa de la carta muestra el PDF en un iframe del mismo sitio
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
                 // La pantalla de inicio de sesión es del frontend; aquí solo hay JSON
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
