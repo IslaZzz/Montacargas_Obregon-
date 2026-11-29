@@ -5,7 +5,7 @@ import Aviso from "../../../components/Aviso";
 import Chip from "../../../components/chips";
 import { useTitulo } from "../../../hooks/useTitulo";
 import { formatoHora } from "../../../utils/fechas";
-import { formatoTelefono } from "../../../utils/formato";
+import { formatoMoneda, formatoTelefono } from "../../../utils/formato";
 import CartaResponsiva from "../../cartas/CartaResponsiva";
 import type { Carta } from "../../cartas/cartasTypes";
 import { NOMBRE_ESTADO as NOMBRE_CARTA } from "../../cartas/cartasUtils";
@@ -197,6 +197,13 @@ export default function DetalleRenta() {
           <small>Periodo de renta</small>
           <strong>{periodo(detalle.fechaInicio, detalle.fechaFin)}</strong>
           <span>{diasDeRenta(detalle.fechaInicio, detalle.fechaFin)} días</span>
+        </div>
+        <div className="detalle-renta-panel-dato">
+          <small>Precio (total con IVA)</small>
+          <strong>{formatoMoneda(detalle.precio)}</strong>
+          {detalle.anticipo !== null && (
+            <span>Anticipo 30%: {formatoMoneda(detalle.anticipo)}</span>
+          )}
         </div>
         {programada ? (
           <div className="detalle-renta-panel-dato">

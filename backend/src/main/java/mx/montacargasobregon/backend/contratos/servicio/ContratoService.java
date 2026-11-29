@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.contratos.servicio;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
@@ -13,13 +14,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.contratos.dto.RegistrarPagoRequest;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
+import mx.montacargasobregon.backend.rentas.modelo.Renta;
+import mx.montacargasobregon.backend.rentas.servicio.RentaDeCotizacionService;
 
-/** Genera el contrato al aceptar una cotización y vence los apartados sin anticipo (HU-23). */
+/**
+ * Genera el contrato al aceptar una cotización y vence los apartados sin anticipo (HU-23).
+ * Registra sus pagos; al cubrir el anticipo pasa a Contratado y nace la renta (HU-24).
+ */
 @Service
 public class ContratoService {
 
@@ -27,10 +34,16 @@ public class ContratoService {
     private static final Set<EstadoCotizacion> SIN_RESPUESTA = EnumSet.of(
             EstadoCotizacion.BORRADOR, EstadoCotizacion.EN_AUTORIZACION, EstadoCotizacion.ENVIADA);
 
-    private final ContratoRepository repositorio;
+    // Solo estos aceptan pagos: un Apartado vencido no, y Cancelado (HU-26) tampoco
+    private static final Set<EstadoContrato> ACEPTAN_PAGOS = EnumSet.of(
+            EstadoContrato.APARTADO, EstadoContrato.CONTRATADO);
 
-    public ContratoService(ContratoRepository repositorio) {
+    private final ContratoRepository repositorio;
+    private final RentaDeCotizacionService rentas;
+
+    public ContratoService(ContratoRepository repositorio, RentaDeCotizacionService rentas) {
         this.repositorio = repositorio;
+        this.rentas = rentas;
     }
 
     /**
@@ -48,6 +61,59 @@ public class ContratoService {
     public Contrato obtener(Long id) {
         return repositorio.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contrato no encontrado"));
+    }
+
+    /**
+     * Registra un pago del contrato (HU-24). El monto debe ser mayor a cero y no pasar de lo pendiente.
+     * Cuando la suma de los pagos cubre el anticipo, el contrato pasa de Apartado a Contratado y nace su renta
+     * en Programada, una sola vez aunque el anticipo se pague en varias partes.
+     */
+    @Transactional
+    public Contrato registrarPago(Long id, RegistrarPagoRequest datos) {
+        Contrato contrato = obtener(id);
+
+        // Si ya pasó la fecha límite, no se paga aunque la tarea todavía no lo haya marcado como vencido
+        boolean vencido = contrato.getEstado() == EstadoContrato.APARTADO_VENCIDO
+                || (contrato.getEstado() == EstadoContrato.APARTADO
+                        && contrato.plazoDeAnticipoTerminado(LocalDate.now(Cotizacion.ZONA_HORARIA)));
+        if (vencido) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El apartado venció: ya no se puede pagar");
+        }
+        if (!ACEPTAN_PAGOS.contains(contrato.getEstado())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este contrato ya no acepta pagos");
+        }
+        // También lo valida el DTO; aquí queda la regla para cualquiera que llame al servicio
+        if (datos.monto() == null || datos.monto().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El monto debe ser mayor a cero");
+        }
+        if (datos.monto().compareTo(contrato.pendiente()) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "El monto supera lo pendiente");
+        }
+
+        String nota = datos.nota() == null || datos.nota().isBlank() ? null : datos.nota().trim();
+        contrato.registrarPago(datos.fecha(), datos.monto(), datos.tipo(), nota);
+
+        if (contrato.getEstado() == EstadoContrato.APARTADO && contrato.anticipoCubierto()) {
+            contratar(contrato);
+        }
+        return contrato; // Dentro de la transacción, JPA guarda el pago y el cambio de estado solo
+    }
+
+    /**
+     * El anticipo quedó cubierto: el contrato pasa a Contratado y nace su renta en Programada, con la misma
+     * lógica de HU-37 (RentaDeCotizacionService.crear).
+     * SCRUM-113 (T-29): aquí es donde se apartan los equipos del contrato para sus fechas. Va en la misma
+     * transacción que el pago: si algo falla, no se guarda el pago ni el cambio a Contratado.
+     */
+    private void contratar(Contrato contrato) {
+        contrato.contratar();
+        rentas.crear(contrato.getCotizacion());
+    }
+
+    /** La renta que nació al cubrir el anticipo, si ya tiene. */
+    @Transactional(readOnly = true)
+    public Optional<Renta> renta(Contrato contrato) {
+        return rentas.buscar(contrato.getCotizacion().getId());
     }
 
     /** El contrato que salió de esa cotización, si ya se generó. */

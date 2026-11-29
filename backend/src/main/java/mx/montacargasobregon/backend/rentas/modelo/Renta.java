@@ -27,7 +27,7 @@ import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 
 /**
  * Renta de uno o varios equipos a un cliente.
- * Nace al aceptar la cotización (HU-37); en Delivery S3 nacerá al registrar el anticipo del contrato.
+ * Sale de la cotización aceptada (HU-37) y nace cuando los pagos del contrato cubren el anticipo (HU-24).
  * Los datos de la obra se copian para que, si cambian durante la renta,
  * no se altere el documento que el cliente aceptó.
  */

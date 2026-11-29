@@ -1,8 +1,8 @@
--- Datos de prueba para Cotizaciones (HU-12, HU-18, HU-20, HU-23, HU-32 y HU-37).
+-- Datos de prueba para Cotizaciones (HU-12, HU-18, HU-20, HU-23, HU-24, HU-32 y HU-37).
 -- Clientes y equipos de la hoja «Datos de prueba» de los casos de Delivery S1.
 -- Ejecutar después de iniciar el backend una vez, para que existan las tablas.
 -- Se puede correr varias veces: no duplica catálogos ni clientes y reinicia las cotizaciones de Comercial,
--- junto con las rentas que nacieron al aceptarlas y los contratos que se generaron (HU-23).
+-- junto con las rentas que nacieron de ellas y los contratos que se generaron (HU-23) con sus pagos (HU-24).
 
 USE montacargas_obregon;
 
@@ -98,6 +98,10 @@ ALTER TABLE cotizaciones
   MODIFY estado ENUM('ACEPTADA', 'BORRADOR', 'EN_AUTORIZACION', 'ENVIADA', 'NO_ACEPTADA', 'RECHAZADA', 'VENCIDA') NOT NULL,
   MODIFY fecha_envio DATETIME(6) NULL;
 
+-- El contrato admite Contratado: llega al cubrir el anticipo con los pagos (HU-24)
+ALTER TABLE contratos
+  MODIFY estado ENUM('APARTADO', 'APARTADO_VENCIDO', 'CONTRATADO') NOT NULL;
+
 -- Cotizaciones de Comercial (COT-0001…): se borran y se vuelven a crear, cada una con su dirección de obra.
 -- Las COT-R… son las de las rentas de prueba de Operativo y se quedan.
 -- Primero se borran las rentas que nacieron al aceptar alguna (HU-37), con lo que cuelga de cada una.
@@ -117,6 +121,8 @@ DELETE c FROM cartas_responsivas c JOIN rentas_a_borrar b ON b.id = c.renta_id;
 DELETE er FROM equipos_renta er JOIN rentas_a_borrar b ON b.id = er.renta_id;
 DELETE r FROM rentas r JOIN rentas_a_borrar b ON b.id = r.id;
 DROP TEMPORARY TABLE rentas_a_borrar;
+DELETE p FROM pagos p JOIN contratos k ON k.id = p.contrato_id
+    JOIN cotizaciones q ON q.id = k.cotizacion_id WHERE q.folio NOT LIKE 'COT-R%';
 DELETE k FROM contratos k JOIN cotizaciones q ON q.id = k.cotizacion_id WHERE q.folio NOT LIKE 'COT-R%';
 DELETE ad FROM avisos_descuento ad JOIN cotizaciones q ON q.id = ad.cotizacion_id WHERE q.folio NOT LIKE 'COT-R%';
 DELETE ec FROM equipos_cotizacion ec JOIN cotizaciones q ON q.id = ec.cotizacion_id WHERE q.folio NOT LIKE 'COT-R%';
@@ -240,6 +246,7 @@ SELECT 'CON-0001', id, 'APARTADO', TIMESTAMP(CURDATE() - INTERVAL 4 DAY, '12:45:
 FROM cotizaciones WHERE folio = 'COT-0002';
 
 -- Aceptada hace 3 días: su fecha límite es hoy, así que sigue en Apartado hasta que termine el día. MC-07 3 días.
+-- Total $1,740.00 y anticipo $522.00: para registrar sus pagos (HU-24), por ejemplo $174 y luego $348.
 -- COT-0003, COT-0005 y COT-0006 también llevan MC-07 en fechas que se empalman y muestran
 -- «Este equipo está en otra cotización aceptada».
 INSERT INTO direcciones_obra (calle, numero, colonia, ciudad, estado, codigo_postal)

@@ -44,6 +44,7 @@ export type ChipStatus =
   | 'vencida'
   | 'apartado'
   | 'apartado-vencido'
+  | 'contratado'
   ;
 
 interface ChipProps {
@@ -101,10 +102,12 @@ const chipClasses: Record<ChipCategory, Partial<Record<ChipStatus, string>>> = {
     vencida: 'chip-cotizacion chip-cotizacion-vencida',
   },
 
-  // Mismo formato que la cotización (HU-23): Apartado en amarillo, Apartado vencido en gris
+  // Mismo formato que la cotización (HU-23): Apartado en amarillo, Apartado vencido en gris,
+  // Contratado en verde como Aceptada (HU-24)
   contrato: {
     apartado: 'chip-cotizacion chip-contrato-apartado',
     'apartado-vencido': 'chip-cotizacion chip-cotizacion-vencida',
+    contratado: 'chip-cotizacion chip-cotizacion-aceptada',
   },
 
   // Mismos colores que mantenimientos para los estados; los demás reutilizan clases existentes
@@ -155,6 +158,7 @@ const defaultLabels: Record<ChipStatus, string> = {
   vencida: 'Vencida',
   apartado: 'Apartado',
   'apartado-vencido': 'Apartado vencido',
+  contratado: 'Contratado',
 };
 
 // La clase de colores de un chip, para reutilizarla fuera de él (por ejemplo, el punto de un filtro)

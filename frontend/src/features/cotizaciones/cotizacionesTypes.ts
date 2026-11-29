@@ -45,6 +45,7 @@ export interface PartidaCotizacion {
 
 // Equivale a RentaDeCotizacionResponse: la renta que salió de la cotización
 export interface RentaDeCotizacion {
+  id: number;
   folio: string;
   estado: EstadoRenta;
 }

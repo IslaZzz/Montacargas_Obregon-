@@ -11,9 +11,10 @@ import {
   formatoTelefono,
 } from "../../utils/formato";
 import { nombreCompleto, textoDias } from "../cotizaciones/cotizacionesUtils";
+import RegistrarPagoModal from "./RegistrarPagoModal";
 import { obtenerContrato } from "./contratosApi";
 import type { Contrato } from "./contratosTypes";
-import { ESTADOS_CONTRATO } from "./contratosUtils";
+import { ESTADOS_CONTRATO, TIPOS_PAGO } from "./contratosUtils";
 import "../../styles/cotizaciones/cotizaciones.css";
 import "../../styles/contratos/contratos.css";
 
@@ -38,6 +39,9 @@ export default function DetalleContrato() {
 
   const [contrato, setContrato] = useState<Contrato | null>(null);
   const [error, setError] = useState("");
+  // HU-24: diálogo «Registrar pago» y el aviso después de guardar
+  const [registrando, setRegistrando] = useState(false);
+  const [avisoPago, setAvisoPago] = useState("");
 
   useTitulo(contrato ? `Contrato ${contrato.folio}` : "Contrato");
 
@@ -70,7 +74,22 @@ export default function DetalleContrato() {
   const c = k.cotizacion;
   const empresa = c.cliente.empresa;
   const vencido = k.estado === "APARTADO_VENCIDO";
+  const contratado = k.estado === "CONTRATADO";
   const fechaLimite = formatoFecha(k.fechaLimiteAnticipo);
+  // Un Apartado vencido no acepta pagos, y cuando ya no hay pendiente no hay nada que registrar
+  const aceptaPagos = !vencido && k.pendiente > 0;
+  const faltaAnticipo = Math.max(k.anticipo - k.pagado, 0);
+
+  function pagoGuardado(actualizado: Contrato) {
+    const recienContratado = k.estado === "APARTADO" && actualizado.estado === "CONTRATADO";
+    setContrato(actualizado);
+    setRegistrando(false);
+    setAvisoPago(
+      recienContratado
+        ? `Anticipo cubierto: el contrato pasó a Contratado y se creó la renta ${actualizado.renta?.folio ?? ""} en Programada.`
+        : "Pago registrado.",
+    );
+  }
 
   const subtotalEquipos = c.partidas.reduce((suma, p) => suma + p.importe, 0);
   const traslado = c.trasladoEntrega + c.trasladoRecoleccion;
@@ -79,8 +98,18 @@ export default function DetalleContrato() {
     <div className="pagina detalle-cotizacion detalle-contrato">
       <VolverACotizaciones />
 
+      {/* Después de registrar un pago (HU-24) */}
+      {avisoPago && (
+        <div className="aviso-exito" role="status">
+          <span className="material-symbols-rounded">check_circle</span>
+          <div>
+            <strong>{avisoPago}</strong>
+          </div>
+        </div>
+      )}
+
       {/* Al aceptar la cotización se abre aquí con este aviso (HU-23) */}
-      {recienGenerado && !vencido && (
+      {recienGenerado && !vencido && !avisoPago && (
         <div className="aviso-exito" role="status">
           <span className="material-symbols-rounded">check_circle</span>
           <div>
@@ -126,6 +155,11 @@ export default function DetalleContrato() {
             {empresa && <span className="solo-laptop"> · {empresa}</span>}
             {" · "}Generado el {formatoFecha(k.fechaGeneracion)} desde la
             cotización <Link to={`/cotizaciones/${c.id}`}>{c.folio}</Link>
+            {k.renta && (
+              <>
+                {" · "}Renta <Link to={`/rentas/${k.renta.id}`}>{k.renta.folio}</Link>
+              </>
+            )}
           </p>
         </div>
 
@@ -139,6 +173,22 @@ export default function DetalleContrato() {
             </span>
             Descargar PDF
           </Link>
+        </div>
+      </div>
+
+      {/* Total, Pagado y Pendiente: se recalculan al registrar un pago (HU-24) */}
+      <div className="contrato-saldos">
+        <div className="tarjeta contrato-saldo">
+          <span>Total</span>
+          <strong>{formatoMoneda(k.total)}</strong>
+        </div>
+        <div className="tarjeta contrato-saldo contrato-saldo-pagado">
+          <span>Pagado</span>
+          <strong>{formatoMoneda(k.pagado)}</strong>
+        </div>
+        <div className="tarjeta contrato-saldo contrato-saldo-pendiente">
+          <span>Pendiente</span>
+          <strong>{formatoMoneda(k.pendiente)}</strong>
         </div>
       </div>
 
@@ -159,9 +209,11 @@ export default function DetalleContrato() {
                 {diaYHora(c.fechaRecoleccion)} ({textoDias(c.dias)})
               </Dato>
               <Dato etiqueta="Estado del apartado">
-                {vencido
-                  ? `Apartado vencido el ${fechaLimite}: no se registró el anticipo`
-                  : `Apartado: si el anticipo no se registra a más tardar el ${fechaLimite}, el apartado vence solo`}
+                {contratado
+                  ? "Contratado: el anticipo está cubierto"
+                  : vencido
+                    ? `Apartado vencido el ${fechaLimite}: no se registró el anticipo`
+                    : `Apartado: si el anticipo no se registra a más tardar el ${fechaLimite}, el apartado vence solo`}
               </Dato>
               <Dato etiqueta="Lugar de entrega">
                 {formatoDireccion(c.direccionObra)}
@@ -186,7 +238,9 @@ export default function DetalleContrato() {
               </div>
             ))}
             <p className="contrato-nota">
-              {vencido
+              {contratado
+                ? `El anticipo está cubierto: la renta ${k.renta?.folio ?? ""} está programada con estos equipos.`
+                : vencido
                 ? "El apartado venció: estos equipos ya no muestran el aviso en otras cotizaciones."
                 : "Mientras el contrato está en Apartado, estos equipos siguen disponibles para otras cotizaciones, que muestran el aviso «Este equipo está en otra cotización aceptada». Se bloquean al registrar el anticipo."}
             </p>
@@ -195,6 +249,69 @@ export default function DetalleContrato() {
 
         {/* Columna derecha */}
         <div className="detalle-lateral">
+          <section className="tarjeta contrato-pagos">
+            <div className="contrato-pagos-titulo">
+              <h2>Pagos ({k.pagos.length})</h2>
+              {aceptaPagos && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setAvisoPago("");
+                    setRegistrando(true);
+                  }}
+                >
+                  + Registrar pago
+                </button>
+              )}
+            </div>
+
+            {k.pagos.length === 0 ? (
+              <div className="pagos-vacio">
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  receipt_long
+                </span>
+                <div>
+                  <strong>Aún no hay pagos registrados</strong>
+                  <p>Registra el anticipo para confirmar la renta.</p>
+                </div>
+              </div>
+            ) : (
+              // En celular cada renglón se ve como tarjeta (contratos.css)
+              <table className="pagos-tabla">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Monto</th>
+                    <th>Tipo</th>
+                    <th>Nota</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {k.pagos.map((p) => (
+                    <tr key={p.id}>
+                      <td data-etiqueta="Fecha">{formatoFecha(p.fecha)}</td>
+                      <td data-etiqueta="Monto">{formatoMoneda(p.monto)}</td>
+                      <td data-etiqueta="Tipo">{TIPOS_PAGO[p.tipo]}</td>
+                      <td data-etiqueta="Nota">{p.nota ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            <div className="totales-fila">
+              <span>Anticipo 30%</span>
+              <strong>{formatoMoneda(k.anticipo)}</strong>
+            </div>
+            {!contratado && !vencido && (
+              <div className="totales-fila">
+                <span>Falta para el anticipo</span>
+                <strong>{formatoMoneda(faltaAnticipo)}</strong>
+              </div>
+            )}
+          </section>
+
           <section className="tarjeta detalle-totales">
             <h2>Totales</h2>
             <div className="totales-fila">
@@ -234,11 +351,25 @@ export default function DetalleContrato() {
             </div>
             <div className="totales-fila">
               <span>Fecha límite de anticipo</span>
-              <strong>{vencido ? `Venció el ${fechaLimite}` : fechaLimite}</strong>
+              <strong>
+                {contratado
+                  ? "Anticipo cubierto"
+                  : vencido
+                    ? `Venció el ${fechaLimite}`
+                    : fechaLimite}
+              </strong>
             </div>
           </section>
         </div>
       </div>
+
+      {registrando && (
+        <RegistrarPagoModal
+          contrato={k}
+          onCerrar={() => setRegistrando(false)}
+          onGuardado={pagoGuardado}
+        />
+      )}
     </div>
   );
 }

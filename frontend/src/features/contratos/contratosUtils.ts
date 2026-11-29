@@ -1,5 +1,5 @@
 import type { ChipStatus } from "../../components/chips";
-import type { EstadoContrato } from "./contratosTypes";
+import type { EstadoContrato, TipoPago } from "./contratosTypes";
 
 // Texto y chip de cada estado del contrato
 export const ESTADOS_CONTRATO: Record<
@@ -8,7 +8,22 @@ export const ESTADOS_CONTRATO: Record<
 > = {
   APARTADO: { etiqueta: "Apartado", chip: "apartado" },
   APARTADO_VENCIDO: { etiqueta: "Apartado vencido", chip: "apartado-vencido" },
+  CONTRATADO: { etiqueta: "Contratado", chip: "contratado" },
 };
+
+// Opciones de «Tipo» en el diálogo y en la tabla de pagos (HU-24)
+export const TIPOS_PAGO: Record<TipoPago, string> = {
+  ANTICIPO: "Anticipo",
+  PAGO: "Pago",
+};
+
+// "2026-10-10" de hoy en la hora del equipo, para el valor por defecto de «Fecha»
+export function hoyISO() {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoy.getDate()).padStart(2, "0");
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
 
 // Lo que dice el PDF del contrato después del anticipo (ContratoPdfService)
 export const TITULO_POLITICA = "POLÍTICA DE CANCELACIÓN Y PENALIZACIONES";
