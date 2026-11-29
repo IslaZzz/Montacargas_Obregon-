@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
@@ -35,15 +36,19 @@ public interface DisponibilidadRepository extends JpaRepository<Equipo, Long> {
             @Param("inicio") LocalDate inicio,
             @Param("fin") LocalDate fin);
 
-    // Equipos apartados: están en una cotización aceptada que se cruza con el rango
+    // Equipos apartados: están en una cotización aceptada que se cruza con el rango. La cotización sigue
+    // Aceptada aunque su contrato se cancele, por eso esas se excluyen (HU-26)
     @Query("""
             SELECT DISTINCT e.equipo.id FROM Cotizacion c JOIN c.equipos e
             WHERE c.estado = :estado
               AND c.fechaHoraEntrega < :finExclusivo
               AND c.fechaHoraRecoleccion >= :inicio
+              AND NOT EXISTS (SELECT k.id FROM Contrato k
+                              WHERE k.cotizacion = c AND k.estado = :contratoCancelado)
             """)
     List<Long> idsApartadosPorCotizaciones(
             @Param("estado") EstadoCotizacion estado,
+            @Param("contratoCancelado") EstadoContrato contratoCancelado,
             @Param("inicio") LocalDateTime inicio,
             @Param("finExclusivo") LocalDateTime finExclusivo);
 }

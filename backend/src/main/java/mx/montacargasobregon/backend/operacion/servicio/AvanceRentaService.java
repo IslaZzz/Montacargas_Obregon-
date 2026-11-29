@@ -119,6 +119,23 @@ public class AvanceRentaService {
         }
     }
 
+    /**
+     * El cliente canceló antes de la entrega (HU-26): la renta y sus equipos quedan cancelados, igual que las
+     * revisiones sin terminar y los traslados que no han salido. Quien llama revisa que la renta siga
+     * Programada y que ningún traslado haya iniciado. Devuelve los traslados cancelados, para avisar.
+     */
+    public List<Traslado> cancelarRenta(Renta renta) {
+        renta.cambiarEstado(EstadoRenta.CANCELADA);
+        renta.getEquipos().forEach(er -> er.cambiarFase(FaseEquipoRenta.CANCELADO));
+        revisionRepositorio.findByEquipoRentaRenta(renta).forEach(Revision::cancelar);
+
+        List<Traslado> pendientes = trasladoRepositorio.findByRenta(renta).stream()
+                .filter(t -> t.getEstado() == EstadoTraslado.PROGRAMADO)
+                .toList();
+        pendientes.forEach(Traslado::cancelar);
+        return pendientes;
+    }
+
     // Los equipos cancelados no cuentan
     private static boolean todosEn(Renta renta, FaseEquipoRenta fase) {
         return renta.getEquipos().stream()

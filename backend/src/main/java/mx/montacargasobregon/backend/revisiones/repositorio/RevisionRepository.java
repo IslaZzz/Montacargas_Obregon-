@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import mx.montacargasobregon.backend.personal.dto.CargaPorMecanico;
+import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.Revision;
 
@@ -53,4 +54,7 @@ public interface RevisionRepository extends JpaRepository<Revision, Long> {
 
     // Cuántas revisiones de un mecánico están en esos estados (para no darlo de baja con pendientes)
     long countByMecanicoIdAndEstadoIn(Long mecanicoId, Collection<EstadoRevision> estados);
+
+    // Las revisiones de los equipos de una renta, para cancelarlas junto con ella (HU-26)
+    List<Revision> findByEquipoRentaRenta(Renta renta);
 }

@@ -1,5 +1,7 @@
 package mx.montacargasobregon.backend.contratos.controlador;
 
+import java.time.LocalDate;
+
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -13,24 +15,33 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import mx.montacargasobregon.backend.contratos.dto.CancelarContratoRequest;
 import mx.montacargasobregon.backend.contratos.dto.ContratoResponse;
 import mx.montacargasobregon.backend.contratos.dto.RegistrarPagoRequest;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
+import mx.montacargasobregon.backend.contratos.servicio.CancelacionContratoService;
 import mx.montacargasobregon.backend.contratos.servicio.ContratoPdfService;
 import mx.montacargasobregon.backend.contratos.servicio.ContratoService;
+import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.servicio.CotizacionPdfService.ArchivoPdf;
 
-/** Rutas HTTP de los contratos (HU-23) y sus pagos (HU-24). El contrato se genera al aceptar la cotización. */
+/**
+ * Rutas HTTP de los contratos (HU-23), sus pagos (HU-24) y su cancelación (HU-26). El contrato se genera al
+ * aceptar la cotización.
+ */
 @RestController
 @RequestMapping("/api/contratos")
 public class ContratoController {
 
     private final ContratoService servicio;
     private final ContratoPdfService pdfServicio;
+    private final CancelacionContratoService cancelaciones;
 
-    public ContratoController(ContratoService servicio, ContratoPdfService pdfServicio) {
+    public ContratoController(ContratoService servicio, ContratoPdfService pdfServicio,
+            CancelacionContratoService cancelaciones) {
         this.servicio = servicio;
         this.pdfServicio = pdfServicio;
+        this.cancelaciones = cancelaciones;
     }
 
     /** GET /api/contratos/5: el detalle del contrato con id 5; si no existe, responde 404. */
@@ -48,6 +59,15 @@ public class ContratoController {
         return respuesta(servicio.registrarPago(id, datos));
     }
 
+    /**
+     * POST /api/contratos/5/cancelacion: cancela el contrato y, si tiene, su renta (HU-26).
+     * Responde 400 sin motivo y 409 si ya no se puede cancelar.
+     */
+    @PostMapping("/{id}/cancelacion")
+    public ContratoResponse cancelar(@PathVariable Long id, @Valid @RequestBody CancelarContratoRequest datos) {
+        return respuesta(cancelaciones.cancelar(id, datos.motivo()));
+    }
+
     /** GET /api/contratos/5/pdf: el PDF del contrato, para verlo en el navegador. Con ?descargar=true se descarga. */
     @GetMapping(value = "/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> pdf(@PathVariable Long id,
@@ -62,7 +82,9 @@ public class ContratoController {
                 .body(archivo.contenido());
     }
 
+    // El detalle lleva la renta del contrato y la política de cancelación con la fecha de hoy en Sonora
     private ContratoResponse respuesta(Contrato contrato) {
-        return ContratoResponse.toContratoResponse(contrato, servicio.renta(contrato).orElse(null));
+        return ContratoResponse.toContratoResponse(contrato, servicio.renta(contrato).orElse(null),
+                LocalDate.now(Cotizacion.ZONA_HORARIA));
     }
 }

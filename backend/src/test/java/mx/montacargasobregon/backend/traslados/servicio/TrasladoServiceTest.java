@@ -369,6 +369,18 @@ class TrasladoServiceTest {
         assertNull(respuesta.motivo());
     }
 
+    @Test
+    void listar_noIncluyeCancelados() {
+        Traslado cancelado = new Traslado("TR-0087", renta, TipoTraslado.ENTREGA,
+                LocalDateTime.of(2026, 10, 7, 10, 0),
+                LocalDateTime.of(2026, 10, 7, 11, 0));
+        cancelado.cancelar();
+        when(repositorio.listarTodosConRelaciones()).thenReturn(List.of(trasladoEntrega, cancelado));
+
+        assertEquals(1, servicio.listar(null, null, null).size());
+        assertEquals(1, servicio.listar("SIN_ASIGNAR", null, null).size());
+    }
+
     private CartaResponsiva cartaFirmada() {
         CartaResponsiva carta = new CartaResponsiva(renta, "", new byte[] { '%', 'P', 'D', 'F' });
         carta.registrarFirma(TipoFirma.FISICA, LocalDateTime.of(2026, 10, 7, 8, 0), "Ramón Gutiérrez",
