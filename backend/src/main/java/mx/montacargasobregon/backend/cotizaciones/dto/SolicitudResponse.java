@@ -1,0 +1,39 @@
+package mx.montacargasobregon.backend.cotizaciones.dto;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import mx.montacargasobregon.backend.cotizaciones.modelo.SolicitudCotizacion;
+
+public record SolicitudResponse(
+        Long id,
+        String folio,
+        String estado,
+        String nombre,
+        String empresa,
+        String telefono,
+        String correo,
+        Direccion direccionEntrega,
+        List<Equipo> equipos,
+        LocalDateTime fechaHoraEntrega,
+        LocalDateTime fechaHoraRecoleccion) {
+
+    public record Equipo(Long categoriaId, String categoria, int cantidad) {
+    }
+
+    public record Direccion(String calle, String numero, String colonia, String ciudad, String estado,
+            String codigoPostal) {
+    }
+
+    public static SolicitudResponse de(SolicitudCotizacion s) {
+        List<Equipo> equipos = s.getEquipos().stream()
+                .map(e -> new Equipo(e.getCategoria().getId(), e.getCategoria().getNombre(), e.getCantidad()))
+                .toList();
+        var d = s.getDireccionEntrega();
+        Direccion direccion = new Direccion(d.getCalle(), d.getNumero(), d.getColonia(), d.getCiudad(),
+                d.getEstado(), d.getCodigoPostal());
+        return new SolicitudResponse(s.getId(), s.getFolio(), s.getEstado().name(), s.getNombre(),
+                s.getEmpresa(), s.getTelefono(), s.getCorreo(), direccion, equipos,
+                s.getFechaHoraEntrega(), s.getFechaHoraRecoleccion());
+    }
+}

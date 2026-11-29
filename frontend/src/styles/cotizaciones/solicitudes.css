@@ -1,0 +1,95 @@
+/* Confirmación de la solicitud */
+.solicitud-folio {
+  margin: 16px 0;
+  color: var(--primary-teal);
+  font-size: 6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+
+.solicitud-datos {
+  margin: 0;
+}
+
+.solicitud-datos div {
+  margin-bottom: 20px;
+}
+
+.solicitud-datos dt {
+  font-weight: 600;
+}
+
+.solicitud-datos dd {
+  margin: 4px 0 0;
+}
+
+/* Formulario: tarjeta de datos más ancha que la del resumen */
+.solicitud-cuerpo {
+  display: grid;
+  grid-template-columns: 837fr 531fr;
+  gap: 32px;
+  align-items: start;
+}
+
+.solicitud-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.solicitud-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* Recordar los datos en este navegador */
+.solicitud-recordar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-foreground);
+  cursor: pointer;
+}
+
+.solicitud-recordar input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary-teal);
+}
+
+.solicitud-enlace {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--primary-teal);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.solicitud-botones {
+  display: flex;
+  gap: 16px;
+}
+
+.solicitud-botones > * {
+  flex: 1;
+}
+
+/* Celular: una sola columna, con «Enviar solicitud» arriba */
+@media (max-width: 900px) {
+  .solicitud-folio {
+    font-size: 3.5rem;
+  }
+
+  .solicitud-cuerpo,
+  .solicitud-fila {
+    grid-template-columns: 1fr;
+  }
+
+  .solicitud-botones {
+    flex-direction: column-reverse;
+  }
+}

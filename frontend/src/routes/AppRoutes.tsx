@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
+import LayoutPublico from "../components/LayoutPublico";
 import Dashboard from "../features/dashboard/Dashboard";
 import BuscarClientes from "../features/clientes/BuscarClientes";
 import RegistrarCliente from "../features/clientes/RegistrarCliente";
@@ -20,8 +21,8 @@ import CartaRenta from "../features/cartas/CartaRenta";
 import VistaPreviaCarta from "../features/cartas/VistaPreviaCarta";
 import Rentas from "../features/rentas/rentas";
 import DetalleCliente from "../features/clientes/DetalleCliente";
-import Disponibilidad from '../features/equipos/disponibilidad/ConsultarDisponibilidad'
-import Tarifas from '../features/tarifas/Tarifas'
+import Disponibilidad from "../features/equipos/disponibilidad/ConsultarDisponibilidad";
+import Tarifas from "../features/tarifas/Tarifas";
 
 import ConsultarEquipos from "../features/equipos/estados/ConsultarEquipos";
 import RegistrarEquipo from "../features/equipos/registrar/RegistrarEquipo";
@@ -40,6 +41,10 @@ import RegistrarPersonal from "../features/personal/RegistrarPersonal";
 import EditarPersonal from "../features/personal/EditarPersonal";
 import DetalleAutorizacion from "../features/cotizaciones/autorizaciones/DetalleAutorizacion";
 import AutorizacionesLista from "../features/cotizaciones/autorizaciones/VerAutorizaciones";
+
+import SolicitarCotizacion from "../features/cotizaciones/solicitudes/SolicitarCotizacion";
+import SolicitudRegistrada from "../features/cotizaciones/solicitudes/SolicitudRegistrada";
+import ConsultaTest from "../features/cotizaciones/solicitudes/ConsultaTest";
 
 export default function AppRoutes() {
   return (
@@ -96,7 +101,10 @@ export default function AppRoutes() {
 
         {/* Carta responsiva. Provisional hasta que exista el detalle de la renta (OHU-03) */}
         <Route path="/rentas/:id/carta" element={<CartaRenta />} />
-        <Route path="/rentas/:id/carta/vista-previa" element={<VistaPreviaCarta />} />
+        <Route
+          path="/rentas/:id/carta/vista-previa"
+          element={<VistaPreviaCarta />}
+        />
 
         {/* Equipos */}
         <Route path="/equipos" element={<ConsultarEquipos />} />
@@ -120,11 +128,11 @@ export default function AppRoutes() {
         <Route element={<RutaGerencia />}>
           {/* Registrar equipo (HU-02) */}
           <Route path="/equipos/registrar" element={<RegistrarEquipo />} />
-          
+
           {/* Autorizar descuento */}
           <Route path="/autorizaciones" element={<AutorizacionesLista />} />
           <Route path="/autorizaciones/:id" element={<DetalleAutorizacion />} />
-          
+
           <Route path="/ingresos" />
         </Route>
 
@@ -137,6 +145,14 @@ export default function AppRoutes() {
 
         {/* Aquí se agregarán las demás pantallas */}
       </Route>
+
+      {/* Páginas públicas: el cliente no inicia sesión */}
+        <Route element={<LayoutPublico />}>
+          {/* Solicitud de cotización */}
+          <Route path="/solicitud" element={<SolicitarCotizacion />} />
+          <Route path="/solicitud/registrada" element={<SolicitudRegistrada />}/>
+          <Route path="/consulta" element={<ConsultaTest />} />
+        </Route>
     </Routes>
   );
 }
