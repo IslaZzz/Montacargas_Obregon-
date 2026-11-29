@@ -1,7 +1,27 @@
-import type { Cotizacion } from "../cotizaciones/cotizacionesTypes";
+import type { Cotizacion, RentaDeCotizacion } from "../cotizaciones/cotizacionesTypes";
 
-// Equivale a EstadoContrato del backend. Contratado llega con HU-24 y Cancelado con HU-26
-export type EstadoContrato = "APARTADO" | "APARTADO_VENCIDO";
+// Equivale a EstadoContrato del backend. Contratado llega con el anticipo (HU-24) y Cancelado con HU-26
+export type EstadoContrato = "APARTADO" | "APARTADO_VENCIDO" | "CONTRATADO";
+
+// Equivale a TipoPago del backend
+export type TipoPago = "ANTICIPO" | "PAGO";
+
+// Equivale a PagoResponse: un renglón del bloque «Pagos»
+export interface Pago {
+  id: number;
+  fecha: string; // "2026-10-10"
+  monto: number;
+  tipo: TipoPago;
+  nota: string | null;
+}
+
+// Equivale a RegistrarPagoRequest
+export interface RegistrarPago {
+  monto: number;
+  fecha: string; // "2026-10-10"
+  tipo: TipoPago;
+  nota: string;
+}
 
 // Equivale a ContratoResponse (el detalle). Cliente, equipos, fechas, lugar y precio vienen en la cotización
 export interface Contrato {
@@ -11,5 +31,10 @@ export interface Contrato {
   fechaGeneracion: string;
   fechaLimiteAnticipo: string; // "2026-10-12": último día para pagar; si no se paga, vence al terminar ese día
   anticipo: number; // 30% del total con IVA
+  total: number; // Total con IVA
+  pagado: number;
+  pendiente: number;
+  pagos: Pago[];
+  renta: RentaDeCotizacion | null; // Nace al cubrir el anticipo (HU-24)
   cotizacion: Cotizacion;
 }

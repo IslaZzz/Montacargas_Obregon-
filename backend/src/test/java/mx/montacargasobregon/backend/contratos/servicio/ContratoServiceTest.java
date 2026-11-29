@@ -26,6 +26,7 @@ import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
+import mx.montacargasobregon.backend.rentas.servicio.RentaDeCotizacionService;
 
 /** HU-23: generar el contrato, vencer el apartado y avisar en otras cotizaciones. */
 @ExtendWith(MockitoExtension.class)
@@ -34,12 +35,15 @@ class ContratoServiceTest {
     @Mock
     private ContratoRepository repositorio;
 
+    @Mock
+    private RentaDeCotizacionService rentas;
+
     private ContratoService servicio;
     private Cotizacion cotizacion;
 
     @BeforeEach
     void setUp() {
-        servicio = new ContratoService(repositorio);
+        servicio = new ContratoService(repositorio, rentas);
         cotizacion = ContratoDePrueba.cotizacion();
     }
 

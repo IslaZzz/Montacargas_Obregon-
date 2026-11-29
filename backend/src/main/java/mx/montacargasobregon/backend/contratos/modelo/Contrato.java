@@ -4,6 +4,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +17,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -65,6 +71,11 @@ public class Contrato {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal anticipo;
 
+    // Los pagos del cliente (HU-24), del más viejo al más nuevo. Se guardan con el contrato
+    @OneToMany(mappedBy = "contrato", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("fecha ASC, id ASC")
+    private List<Pago> pagos = new ArrayList<>();
+
     /** Genera el contrato de la cotización aceptada en ese momento. */
     public Contrato(String folio, Cotizacion cotizacion, LocalDateTime generacion) {
         this.folio = folio;
@@ -86,5 +97,37 @@ public class Contrato {
     /** No se pagó el anticipo a tiempo. Quien llama revisa que siga Apartado. */
     public void vencerApartado() {
         this.estado = EstadoContrato.APARTADO_VENCIDO;
+    }
+
+    /** Lo que el cliente paga por todo el contrato: el total con IVA de la cotización. */
+    public BigDecimal total() {
+        return cotizacion.getTotal();
+    }
+
+    /** La suma de sus pagos. */
+    public BigDecimal pagado() {
+        return pagos.stream().map(Pago::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** Lo que falta por pagar. */
+    public BigDecimal pendiente() {
+        return total().subtract(pagado());
+    }
+
+    /** True si la suma de los pagos ya llega al anticipo: puede ser en uno o en varios pagos. */
+    public boolean anticipoCubierto() {
+        return pagado().compareTo(anticipo) >= 0;
+    }
+
+    /** Agrega un pago. Quien llama revisa el estado y que el monto sea mayor a cero y no pase de lo pendiente. */
+    public Pago registrarPago(LocalDate fecha, BigDecimal monto, TipoPago tipo, String nota) {
+        Pago pago = new Pago(this, fecha, monto, tipo, nota);
+        pagos.add(pago);
+        return pago;
+    }
+
+    /** El anticipo quedó cubierto: de Apartado pasa a Contratado. Quien llama revisa que siga Apartado. */
+    public void contratar() {
+        this.estado = EstadoContrato.CONTRATADO;
     }
 }

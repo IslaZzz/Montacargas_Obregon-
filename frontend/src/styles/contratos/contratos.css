@@ -30,6 +30,87 @@
   color: var(--text-foreground);
 }
 
+/* ===== Pagos (HU-24) ===== */
+
+/* Total, Pagado y Pendiente, arriba del detalle */
+.contrato-saldos {
+  display: flex;
+  gap: 16px;
+}
+.contrato-saldos .contrato-saldo {
+  gap: 6px;
+  padding: 16px 20px;
+}
+.contrato-saldo span {
+  font-size: 15px;
+  color: var(--text-foreground);
+}
+.contrato-saldo strong {
+  font:
+    700 26px "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.contrato-saldo-pagado strong {
+  color: var(--ok-green-outline);
+}
+.contrato-saldo-pendiente strong {
+  color: var(--outline-reminder-yellow);
+}
+
+.contrato-pagos-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Sin pagos todavía */
+.pagos-vacio {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--primary-teal);
+}
+.pagos-vacio p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--text-foreground);
+}
+
+.pagos-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  color: var(--primary-teal);
+}
+.pagos-tabla th {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 2px solid rgba(15, 61, 76, 0.3);
+}
+.pagos-tabla td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid rgba(15, 61, 76, 0.15);
+  vertical-align: top;
+}
+.pagos-tabla td[data-etiqueta="Monto"] {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pagos-tabla td[data-etiqueta="Nota"] {
+  overflow-wrap: anywhere;
+}
+
+.pago-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Hoja del PDF: el anticipo en un recuadro y la política con viñetas */
 .hoja-pdf .hoja-anticipo {
   padding: 10px 14px;
@@ -45,6 +126,47 @@
 }
 
 @media (max-width: 700px) {
+  /* Saldos uno debajo del otro y cada pago como tarjeta */
+  .contrato-saldos {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .contrato-saldo strong {
+    font-size: 22px;
+  }
+  .contrato-pagos-titulo .btn {
+    width: 100%;
+  }
+  .pagos-tabla thead {
+    display: none;
+  }
+  .pagos-tabla,
+  .pagos-tabla tbody,
+  .pagos-tabla tr,
+  .pagos-tabla td {
+    display: block;
+  }
+  .pagos-tabla tr {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: var(--off-white-background);
+    border: 1px solid rgba(15, 61, 76, 0.2);
+    border-radius: 8px;
+  }
+  .pagos-tabla td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border: none;
+    text-align: right;
+  }
+  .pagos-tabla td::before {
+    content: attr(data-etiqueta);
+    font-weight: 400;
+    color: var(--text-foreground);
+    text-align: left;
+  }
   .hoja-politica {
     font-size: 10px;
   }

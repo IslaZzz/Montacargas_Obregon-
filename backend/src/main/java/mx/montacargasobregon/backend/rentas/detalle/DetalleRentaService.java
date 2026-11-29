@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.rentas.detalle;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -8,6 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.contratos.modelo.Contrato;
+import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.operacion.servicio.AvanceRentaService;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
@@ -25,18 +28,20 @@ public class DetalleRentaService {
     private final RentaRepository rentaRepositorio;
     private final TrasladoRepository trasladoRepositorio;
     private final AvanceRentaService avanceRenta;
+    private final ContratoRepository contratoRepositorio;
 
     public DetalleRentaService(RentaRepository rentaRepositorio, TrasladoRepository trasladoRepositorio,
-                               AvanceRentaService avanceRenta) {
+                               AvanceRentaService avanceRenta, ContratoRepository contratoRepositorio) {
         this.rentaRepositorio = rentaRepositorio;
         this.trasladoRepositorio = trasladoRepositorio;
         this.avanceRenta = avanceRenta;
+        this.contratoRepositorio = contratoRepositorio;
     }
 
     @Transactional(readOnly = true)
     public DetalleRentaResponse obtener(Long id) {
         Renta renta = buscar(id);
-        return DetalleRentaResponse.de(renta, recoleccionDe(renta));
+        return DetalleRentaResponse.de(renta, anticipoDe(renta), recoleccionDe(renta));
     }
 
     /**
@@ -64,7 +69,7 @@ public class DetalleRentaService {
         Traslado traslado = recoleccionDe(renta);
         if (traslado == null) {
             avanceRenta.programarRecoleccion(renta, datos.desde(), datos.hasta());
-            return DetalleRentaResponse.de(renta, recoleccionDe(renta));
+            return DetalleRentaResponse.de(renta, anticipoDe(renta), recoleccionDe(renta));
         }
 
         if (traslado.isYaInicio()) {
@@ -75,12 +80,19 @@ public class DetalleRentaService {
 
         renta.confirmarRecoleccion(datos.desde(), datos.hasta());
         traslado.reprogramar(datos.desde(), datos.hasta());
-        return DetalleRentaResponse.de(renta, traslado);
+        return DetalleRentaResponse.de(renta, anticipoDe(renta), traslado);
     }
 
     private Renta buscar(Long id) {
         return rentaRepositorio.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Renta no encontrada"));
+    }
+
+    // El anticipo del contrato del que nació la renta (HU-24); null si nació antes de que hubiera contratos
+    private BigDecimal anticipoDe(Renta renta) {
+        return contratoRepositorio.findByCotizacionId(renta.getCotizacion().getId())
+                .map(Contrato::getAnticipo)
+                .orElse(null);
     }
 
     // El traslado de recolección vigente; null si todavía no hay

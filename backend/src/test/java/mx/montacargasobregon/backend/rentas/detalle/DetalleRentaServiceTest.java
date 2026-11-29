@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
+import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.equipos.modelo.Categoria;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
@@ -57,6 +58,9 @@ class DetalleRentaServiceTest {
     @Mock
     private AvanceRentaService avanceRenta;
 
+    @Mock
+    private ContratoRepository contratoRepositorio;
+
     private DetalleRentaService servicio;
 
     private Renta renta;
@@ -64,7 +68,7 @@ class DetalleRentaServiceTest {
 
     @BeforeEach
     void setUp() {
-        servicio = new DetalleRentaService(rentaRepositorio, trasladoRepositorio, avanceRenta);
+        servicio = new DetalleRentaService(rentaRepositorio, trasladoRepositorio, avanceRenta, contratoRepositorio);
 
         Cliente cliente = new Cliente("Ramón", "Gutiérrez", null, "Industrias Cajeme",
                 "6441000001", "compras@industriascajeme.mx", LocalDate.of(2026, 1, 1));

@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.rentas.detalle;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,6 +28,8 @@ public record DetalleRentaResponse(
         LocalDateTime entregaHasta,
         LocalDateTime recoleccionDesde,
         LocalDateTime recoleccionHasta,
+        BigDecimal precio,     // Total con IVA de la cotización aceptada
+        BigDecimal anticipo,   // El 30 % del contrato (HU-24); null en rentas que nacieron antes de HU-23
         TrasladoRecoleccion trasladoRecoleccion,   // Null mientras no se confirma la recolección
         List<EquipoDeRenta> equipos) {
 
@@ -40,7 +43,7 @@ public record DetalleRentaResponse(
                                 FaseEquipoRenta fase) {
     }
 
-    public static DetalleRentaResponse de(Renta r, Traslado recoleccion) {
+    public static DetalleRentaResponse de(Renta r, BigDecimal anticipo, Traslado recoleccion) {
         return new DetalleRentaResponse(
                 r.getId(),
                 r.getFolio(),
@@ -55,6 +58,8 @@ public record DetalleRentaResponse(
                 r.getEntregaHasta(),
                 r.getRecoleccionDesde(),
                 r.getRecoleccionHasta(),
+                r.getCotizacion().getTotal(),
+                anticipo,
                 recoleccion == null ? null : deTraslado(recoleccion),
                 r.getEquipos().stream()
                         .filter(er -> er.getFase() != FaseEquipoRenta.CANCELADO)

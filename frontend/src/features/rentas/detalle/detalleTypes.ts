@@ -42,6 +42,8 @@ export interface DetalleRenta {
   entregaHasta: string | null;
   recoleccionDesde: string | null;
   recoleccionHasta: string | null;
+  precio: number; // Total con IVA de la cotización aceptada
+  anticipo: number | null; // 30% del contrato (HU-24); null en rentas que nacieron antes de los contratos
   trasladoRecoleccion: TrasladoRecoleccion | null; // Null mientras no se confirma
   equipos: EquipoDeRenta[];
 }

@@ -12,7 +12,7 @@ import mx.montacargasobregon.backend.rentas.repositorio.RentaRepository;
 
 /**
  * Crea la renta de una cotización aceptada (HU-37) para que Operativo prepare la entrega.
- * En Delivery S3 la renta nacerá al registrar el anticipo del contrato (HU-23 y HU-24).
+ * Desde HU-24 la llama el contrato cuando sus pagos cubren el anticipo (ContratoService.registrarPago).
  */
 @Service
 public class RentaDeCotizacionService {

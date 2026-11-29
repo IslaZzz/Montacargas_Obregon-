@@ -64,7 +64,7 @@ Hay dos roles: Gerencia (`GERENTE`) y Auxiliar (`AUXILIAR`). Gerencia ve todo lo
 
 ## Rentas que salen de la cotización (HU-37)
 
-Toda renta sale de una cotización aceptada. Desde HU-23, al aceptar ya no nace la renta sino el contrato (ver «Contrato»); la renta nacerá al registrar el anticipo (HU-24). Si tu base ya tenía rentas, haz esto una sola vez:
+Toda renta sale de una cotización aceptada. Desde HU-23, al aceptar ya no nace la renta sino el contrato (ver «Contrato»); la renta nace cuando los pagos cubren el anticipo (ver «Pagos y anticipo»). Si tu base ya tenía rentas, haz esto una sola vez:
 
 1. Arranca el backend. Avisará que no pudo crear la llave de `rentas.cotizacion_id`; es normal.
 2. Corre `backend/datos-prueba/quitar-rentas-sin-cotizacion.sql`. Borra las rentas sin cotización y lo que cuelga de ellas.
@@ -83,6 +83,22 @@ Al marcar una cotización como «Aceptada» se genera su contrato (CON-0001…) 
 Para probarlo, arranca el backend una vez (crea la tabla `contratos`) y vuelve a correr `backend/datos-prueba/cotizaciones.sql`: COT-0002 tiene un contrato cuya fecha límite fue ayer (pasa solo a vencido) y COT-0008 uno en Apartado con fecha límite hoy y MC-07, que se repite en COT-0003, COT-0005 y COT-0006.
 
 - **API:** `GET /api/contratos/{id}` y `GET /api/contratos/{id}/pdf` (con `?descargar=true` se descarga). El detalle de la cotización trae `contrato` y, en cada partida, `enOtraCotizacionAceptada`.
+
+## Pagos y anticipo (HU-24)
+
+En el detalle del contrato, el bloque «Pagos» lista los pagos (fecha, monto, tipo «Anticipo» o «Pago» y nota) y arriba muestra Total, Pagado y Pendiente.
+
+- El monto debe ser mayor a cero y no pasar de lo pendiente («El monto supera lo pendiente»). Un contrato «Apartado vencido» (o con la fecha límite ya pasada) no acepta pagos. El backend lo valida en `ContratoService.registrarPago`.
+- El anticipo se cubre con la **suma** de los pagos: si pagan 10 % y luego 20 %, con el segundo el contrato pasa de «Apartado» a «Contratado» (`CONTRATADO`) y nace la renta en «Programada» con la misma lógica de HU-37 (`RentaDeCotizacionService.crear`). Solo pasa una vez.
+- Desde ese momento los equipos ya no salen disponibles en esas fechas, porque la disponibilidad toma las rentas programadas. Lo demás del bloqueo (marcarlos en otras cotizaciones e impedir que se acepten) es SCRUM-113, que se engancha en `ContratoService.contratar`.
+- El detalle de la renta (Operativo) muestra el precio con IVA y el anticipo.
+
+Si tu base ya existía, haz esto una sola vez:
+
+1. Arranca el backend. Crea la tabla `pagos`.
+2. Vuelve a correr `backend/datos-prueba/cotizaciones.sql`. Agrega «Contratado» al estado del contrato. CON-0002 (COT-0008, total $1,740.00, anticipo $522.00) queda en Apartado para registrarle pagos y CON-0001 pasa a vencido.
+
+- **API:** `POST /api/contratos/{id}/pagos` con `{ monto, fecha, tipo, nota }` responde el contrato con `total`, `pagado`, `pendiente`, `pagos` y `renta`. 400 si el monto no es mayor a cero, 409 si supera lo pendiente o el contrato ya no acepta pagos.
 
 ## Modelos de equipo (HU-36)
 
