@@ -57,6 +57,8 @@ public class TrasladoService {
         List<Traslado> todos = repositorio.listarTodosConRelaciones();
 
         return todos.stream()
+                // Los de una renta cancelada (HU-26) ya no son trabajo pendiente
+                .filter(t -> t.getEstado() != EstadoTraslado.CANCELADO)
                 .filter(t -> {
                     if (filtro == null || filtro.isBlank() || filtro.equalsIgnoreCase("TODOS")) {
                         return true;

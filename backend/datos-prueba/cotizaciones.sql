@@ -98,9 +98,9 @@ ALTER TABLE cotizaciones
   MODIFY estado ENUM('ACEPTADA', 'BORRADOR', 'EN_AUTORIZACION', 'ENVIADA', 'NO_ACEPTADA', 'RECHAZADA', 'VENCIDA') NOT NULL,
   MODIFY fecha_envio DATETIME(6) NULL;
 
--- El contrato admite Contratado: llega al cubrir el anticipo con los pagos (HU-24)
+-- El contrato admite Contratado: llega al cubrir el anticipo con los pagos (HU-24), y Cancelado (HU-26)
 ALTER TABLE contratos
-  MODIFY estado ENUM('APARTADO', 'APARTADO_VENCIDO', 'CONTRATADO') NOT NULL;
+  MODIFY estado ENUM('APARTADO', 'APARTADO_VENCIDO', 'CANCELADO', 'CONTRATADO') NOT NULL;
 
 -- Cotizaciones de Comercial (COT-0001…): se borran y se vuelven a crear, cada una con su dirección de obra.
 -- Las COT-R… son las de las rentas de prueba de Operativo y se quedan.

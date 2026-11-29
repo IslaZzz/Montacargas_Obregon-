@@ -7,6 +7,7 @@ const ICONO: Record<TipoAvisoOperacion, string> = {
   RECOLECCION_CONFIRMADA: "local_shipping",
   EQUIPOS_RECIBIDOS: "assignment",
   TAREA_REASIGNADA: "swap_horiz",
+  RENTA_CANCELADA: "block",
 };
 
 const HORA = new Intl.DateTimeFormat("es-MX", {

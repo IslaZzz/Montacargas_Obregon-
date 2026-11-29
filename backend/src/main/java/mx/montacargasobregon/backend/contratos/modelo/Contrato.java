@@ -4,11 +4,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,6 +25,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
+import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
+import mx.montacargasobregon.backend.rentas.modelo.Renta;
 
 /**
  * Contrato que se genera solo al aceptar una cotización (HU-23).
@@ -41,6 +43,8 @@ public class Contrato {
     public static final BigDecimal PORCENTAJE_ANTICIPO = new BigDecimal("0.30");
     // Días para pagar el anticipo desde que se aceptó la cotización
     public static final int DIAS_PARA_ANTICIPO = 3;
+    // Cancelando con estos días de anticipación o más se devuelve el anticipo; con menos se pierde (HU-26)
+    public static final int DIAS_SIN_PENALIZACION = 3;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -75,6 +79,13 @@ public class Contrato {
     @OneToMany(mappedBy = "contrato", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("fecha ASC, id ASC")
     private List<Pago> pagos = new ArrayList<>();
+
+    // Por qué y cuándo se canceló (HU-26); vacíos mientras no se cancele. El contrato no se borra
+    @Column(name = "motivo_cancelacion", length = 500)
+    private String motivoCancelacion;
+
+    @Column(name = "fecha_cancelacion")
+    private LocalDateTime fechaHoraCancelacion;
 
     /** Genera el contrato de la cotización aceptada en ese momento. */
     public Contrato(String folio, Cotizacion cotizacion, LocalDateTime generacion) {
@@ -129,5 +140,33 @@ public class Contrato {
     /** El anticipo quedó cubierto: de Apartado pasa a Contratado. Quien llama revisa que siga Apartado. */
     public void contratar() {
         this.estado = EstadoContrato.CONTRATADO;
+    }
+
+    /**
+     * Se puede cancelar si está Apartado o si su renta sigue Programada (HU-26). renta es la que salió de
+     * su cotización, o null si todavía no tiene: con renta manda el estado de ella.
+     */
+    public boolean puedeCancelarse(Renta renta) {
+        if (estado == EstadoContrato.CANCELADO) {
+            return false;
+        }
+        return renta == null ? estado == EstadoContrato.APARTADO : renta.getEstado() == EstadoRenta.PROGRAMADA;
+    }
+
+    /** Días que faltan de hoy al día de la entrega; 0 si es hoy o ya pasó. */
+    public long diasDeAnticipacion(LocalDate hoy) {
+        return Math.max(0, ChronoUnit.DAYS.between(hoy, cotizacion.getFechaHoraEntrega().toLocalDate()));
+    }
+
+    /** Política de cancelación (HU-26): true si cancelando hoy se devuelve el anticipo. */
+    public boolean devuelveAnticipo(LocalDate hoy) {
+        return diasDeAnticipacion(hoy) >= DIAS_SIN_PENALIZACION;
+    }
+
+    /** El cliente se arrepintió. Quien llama revisa que se pueda cancelar y que traiga motivo. */
+    public void cancelar(String motivo, LocalDateTime cuando) {
+        this.estado = EstadoContrato.CANCELADO;
+        this.motivoCancelacion = motivo;
+        this.fechaHoraCancelacion = cuando;
     }
 }

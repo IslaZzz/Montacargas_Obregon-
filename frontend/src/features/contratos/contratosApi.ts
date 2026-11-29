@@ -9,6 +9,11 @@ export const obtenerContrato = (id: number | string) =>
 export const registrarPago = (id: number, pago: RegistrarPago) =>
   postApi<Contrato>(`/contratos/${id}/pagos`, pago);
 
+// POST /api/contratos/5/cancelacion: cancela el contrato y, si tiene, su renta (HU-26).
+// Responde 400 sin motivo y 409 si ya no se puede cancelar
+export const cancelarContrato = (id: number, motivo: string) =>
+  postApi<Contrato>(`/contratos/${id}/cancelacion`, { motivo });
+
 // GET /api/contratos/5/pdf: dirección del PDF. Con descargar=true el navegador lo descarga en vez de abrirlo
 export const urlPdfContrato = (id: number, descargar = false) =>
   `/api/contratos/${id}/pdf${descargar ? "?descargar=true" : ""}`;
