@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,11 +21,13 @@ import mx.montacargasobregon.backend.cotizaciones.dto.CambiarEstadoCotizacionReq
 import mx.montacargasobregon.backend.cotizaciones.dto.CotizacionResponse;
 import mx.montacargasobregon.backend.cotizaciones.dto.CotizacionResumenResponse;
 import mx.montacargasobregon.backend.cotizaciones.dto.DescuentoCotizacionRequest;
+import mx.montacargasobregon.backend.cotizaciones.dto.EnvioCorreoRequest;
 import mx.montacargasobregon.backend.cotizaciones.dto.TrasladoCotizacionRequest;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.servicio.CotizacionPdfService;
 import mx.montacargasobregon.backend.cotizaciones.servicio.CotizacionPdfService.ArchivoPdf;
 import mx.montacargasobregon.backend.cotizaciones.servicio.CotizacionService;
+import mx.montacargasobregon.backend.cotizaciones.servicio.EnvioCotizacionService;
 
 /** Rutas HTTP de las cotizaciones. */
 @RestController
@@ -33,10 +36,12 @@ public class CotizacionController {
 
     private final CotizacionService servicio;
     private final CotizacionPdfService pdfServicio;
+    private final EnvioCotizacionService envioCotizacionServicio;
 
-    public CotizacionController(CotizacionService servicio, CotizacionPdfService pdfServicio) {
+    public CotizacionController(CotizacionService servicio, CotizacionPdfService pdfServicio, EnvioCotizacionService envioCotizacionServicio) {
         this.servicio = servicio;
         this.pdfServicio = pdfServicio;
+        this.envioCotizacionServicio = envioCotizacionServicio;
     }
 
     /**
@@ -127,5 +132,13 @@ public class CotizacionController {
                 servicio.renta(c.getId()).orElse(null),
                 servicio.contrato(c.getId()).orElse(null),
                 servicio.equiposEnOtraCotizacionAceptada(c));
+    }
+
+    @PostMapping("/{id}/envio-correo")
+    public CotizacionResponse enviarPorCorreo(@PathVariable Long id,
+                                              @Valid @RequestBody EnvioCorreoRequest request) {
+        envioCotizacionServicio.enviarPorCorreo(id, request);
+        // Regresa la cotización ya actualizada, igual que el GET /api/cotizaciones/{id}
+        return obtener(id);
     }
 }
