@@ -1,0 +1,164 @@
+/* ---------- Enviar cotización (HU-19) ---------- */
+.enviar-subtitulo {
+  margin: 0 0 12px;
+  color: var(--text-foreground);
+  opacity: 0.8;
+}
+
+.enviar-pregunta {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--text-foreground);
+}
+
+.enviar-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.enviar-opcion {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid rgba(15, 61, 76, 0.25);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.enviar-opcion:hover:not(:disabled) {
+  border-color: var(--primary-teal);
+  background: var(--off-white-background);
+}
+
+.enviar-opcion:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 2px;
+}
+
+.enviar-opcion:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.enviar-opcion-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--secondary-mint);
+  color: var(--primary-teal);
+}
+
+.enviar-opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.enviar-opcion-texto span {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.enviar-opcion-flecha {
+  color: var(--primary-teal);
+}
+
+.enviar-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-foreground);
+}
+
+.enviar-nota .material-symbols-rounded {
+  font-size: 1.2rem;
+  color: var(--primary-teal);
+}
+
+/* ---------- Enviar por correo (HU-19) ---------- */
+.correo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.correo-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.correo-campo label {
+  font-weight: 600;
+  color: var(--text-foreground);
+}
+
+.correo-campo input,
+.correo-campo textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 61, 76, 0.35);
+  border-radius: 8px;
+  background: #fff;
+  font: inherit;
+  color: var(--text-foreground);
+}
+
+.correo-campo textarea {
+  resize: vertical;
+  min-height: 160px;
+  line-height: 1.45;
+}
+
+.correo-campo input:focus-visible,
+.correo-campo textarea:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 1px;
+}
+
+.correo-campo.con-error input,
+.correo-campo.con-error textarea {
+  border: 2px solid var(--warning-red-outline);
+}
+
+.correo-campo-error {
+  color: var(--warning-red-outline);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.correo-adjunto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(15, 61, 76, 0.35);
+  border-radius: 8px;
+  background: var(--off-white-background);
+  color: var(--text-foreground);
+}
+
+.correo-adjunto .material-symbols-rounded {
+  color: var(--warning-red-outline);
+}
+
+.correo-adjunto-nota {
+  margin-left: auto;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
