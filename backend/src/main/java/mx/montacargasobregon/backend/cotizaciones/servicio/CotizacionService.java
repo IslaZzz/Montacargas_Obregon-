@@ -56,6 +56,16 @@ public class CotizacionService {
     }
 
     /**
+     * Revisa, sin cambiar nada, que la cotización pueda pasar a ese estado; si no, lanza 400 o 409.
+     * Son las mismas reglas que cambiarEstado. El envío por correo (HU-19) la llama antes de mandar el correo,
+     * para que el cliente no reciba una cotización que después no puede quedar Enviada.
+     */
+    @Transactional(readOnly = true)
+    public void validarCambioDeEstado(Long id, EstadoCotizacion nuevoEstado) {
+        revisarCambio(obtener(id), nuevoEstado);
+    }
+
+    /**
      * Cambia el estado: Borrador → Enviada → Aceptada o No aceptada.
      * Repetir el estado actual no cambia nada (por ejemplo, volver a descargar el
      * PDF de una enviada).
@@ -63,16 +73,32 @@ public class CotizacionService {
     @Transactional
     public Cotizacion cambiarEstado(Long id, EstadoCotizacion nuevoEstado) {
         Cotizacion cotizacion = obtener(id);
+        revisarCambio(cotizacion, nuevoEstado);
 
+        if (cotizacion.getEstado() == nuevoEstado) {
+            return cotizacion;
+        }
+
+        cotizacion.cambiarEstado(nuevoEstado, LocalDateTime.now(Cotizacion.ZONA_HORARIA));
+
+        // Al aceptarla se genera su contrato en Apartado (HU-23), en la misma transacción: si falla,
+        // tampoco queda aceptada. La renta ya no nace aquí: nace al registrar el anticipo (HU-24)
+        if (nuevoEstado == EstadoCotizacion.ACEPTADA) {
+            contratos.generar(cotizacion);
+        }
+        return cotizacion; // Dentro de la transacción, JPA guarda el cambio solo
+    }
+
+    // Las reglas del cambio de estado. Repetir el estado actual es válido y no se revisa nada más
+    private static void revisarCambio(Cotizacion cotizacion, EstadoCotizacion nuevoEstado) {
         // Autorizar o rechazar un descuento tiene sus propias operaciones
         if (nuevoEstado != EstadoCotizacion.ENVIADA
                 && nuevoEstado != EstadoCotizacion.ACEPTADA
                 && nuevoEstado != EstadoCotizacion.NO_ACEPTADA) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese estado no se cambia desde aquí");
         }
-
         if (cotizacion.getEstado() == nuevoEstado) {
-            return cotizacion;
+            return;
         }
         // Si ya pasó la vigencia, no se acepta aunque la tarea todavía no la haya marcado como Vencida (HU-17)
         if (nuevoEstado == EstadoCotizacion.ACEPTADA
@@ -92,15 +118,6 @@ public class CotizacionService {
                         || cotizacion.getAutorizacion().getResultado() != ResultadoAutorizacion.AUTORIZADA)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El descuento necesita la autorización de gerencia");
         }
-
-        cotizacion.cambiarEstado(nuevoEstado, LocalDateTime.now(Cotizacion.ZONA_HORARIA));
-
-        // Al aceptarla se genera su contrato en Apartado (HU-23), en la misma transacción: si falla,
-        // tampoco queda aceptada. La renta ya no nace aquí: nace al registrar el anticipo (HU-24)
-        if (nuevoEstado == EstadoCotizacion.ACEPTADA) {
-            contratos.generar(cotizacion);
-        }
-        return cotizacion; // Dentro de la transacción, JPA guarda el cambio solo
     }
 
     /**

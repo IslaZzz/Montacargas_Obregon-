@@ -16,9 +16,13 @@ import { ESTADOS_CONTRATO } from "../contratos/contratosUtils";
 import BotonVerPdf from "./BotonVerPdf";
 import { cambiarEstadoCotizacion, obtenerCotizacion } from "./cotizacionesApi";
 import type { Cotizacion, EventoHistorial } from "./cotizacionesTypes";
+import ModalCorreoCotizacion from "./ModalCorreoCotizacion";
+import ModalEnviarCotizacion from "./ModalEnviarCotizacion";
+import type { ResultadoWhatsApp } from "./ModalEnviarCotizacion";
 import {
   chipDeEstado,
   ESTADOS_RENTA,
+  motivoSinPdf,
   nombreCompleto,
   textoDias,
 } from "./cotizacionesUtils";
@@ -123,6 +127,13 @@ export default function DetalleCotizacion() {
   // True justo después de marcar la respuesta: muestra el aviso de arriba
   const [recienMarcada, setRecienMarcada] = useState(false);
 
+  // Ventana de envío abierta (HU-19): las opciones o el formulario de correo
+  const [dialogoEnvio, setDialogoEnvio] = useState<"opciones" | "correo" | null>(null);
+  // Cómo terminó el envío por WhatsApp: muestra el aviso de arriba
+  const [avisoWhatsApp, setAvisoWhatsApp] = useState<ResultadoWhatsApp | null>(null);
+  // Correo al que se acaba de mandar: muestra «Correo enviado» (TC-19-07)
+  const [correoEnviado, setCorreoEnviado] = useState<string | null>(null);
+
   useTitulo(cotizacion ? `Cotización ${cotizacion.folio}` : "Cotización");
 
   useEffect(() => {
@@ -206,6 +217,9 @@ export default function DetalleCotizacion() {
   const precioListo = esBorrador && c.precioDefinido;
   // En autorización, BotonVerPdf se muestra deshabilitado con «Esperando autorización» (HU-16).
   const mostrarPdf = !faltaPrecio && !rechazada;
+  // «Enviar» (HU-19): Borrador con el precio listo, o Enviada para reenviarla.
+  // No se envía sin equipos ni mientras espera autorización
+  const puedeEnviar = (precioListo || c.estado === "ENVIADA") && !motivoSinPdf(c);
 
   // Totales
   const subtotalEquipos = redondear(
@@ -393,6 +407,36 @@ export default function DetalleCotizacion() {
         </div>
       )}
 
+      {/* Después de WhatsApp: el sistema no puede confirmar el envío, así que no cambia el estado (HU-19) */}
+      {avisoWhatsApp && (
+        <div className="aviso-info" role="status">
+          <span className="material-symbols-rounded" aria-hidden="true">
+            chat
+          </span>
+          <p>
+            {avisoWhatsApp === "descargado"
+              ? `Se descargó ${c.folio}.pdf y se abrió WhatsApp con el mensaje: adjunta el PDF en el chat y presiona Enviar. `
+              : "Se abrió el menú de compartir con el PDF y el mensaje. "}
+            La cotización sigue en «{c.estado === "ENVIADA" ? "Enviada" : "Borrador"}» porque
+            el sistema no puede confirmar el envío por WhatsApp.
+          </p>
+        </div>
+      )}
+
+      {/* Después de enviar por correo (HU-19, criterio 6) */}
+      {correoEnviado && (
+        <div className="aviso-exito" role="status">
+          <span className="material-symbols-rounded">check_circle</span>
+          <div>
+            <strong>Correo enviado</strong>
+            <p>
+              La cotización {c.folio} se envió a {correoEnviado} con el PDF
+              adjunto. Quedó en «Enviada».
+            </p>
+          </div>
+        </div>
+      )}
+
       {avisoError}
 
       {/* Título, estado y botones */}
@@ -484,12 +528,31 @@ export default function DetalleCotizacion() {
               )}
 
               {/* En Enviada, en celular el botón va debajo de "¿Qué respondió el cliente?" */}
+              {/* Con «Enviar» al lado (HU-19), «Ver PDF» va con borde, como en el prototipo */}
               {mostrarPdf && (
                 <BotonVerPdf
                   cotizacion={c}
-                  primario={esBorrador}
+                  primario={esBorrador && !puedeEnviar}
                   className={c.estado === "ENVIADA" ? "solo-laptop" : ""}
                 />
+              )}
+
+              {/* Enviar por WhatsApp o correo (HU-19) */}
+              {puedeEnviar && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-grande"
+                  onClick={() => {
+                    setAvisoWhatsApp(null);
+                    setCorreoEnviado(null);
+                    setDialogoEnvio("opciones");
+                  }}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    send
+                  </span>
+                  Enviar
+                </button>
               )}
             </>
           )}
@@ -702,6 +765,34 @@ export default function DetalleCotizacion() {
           )}
         </div>
       </div>
+
+      {/* «Enviar cotización» (HU-19): primero se elige WhatsApp o correo */}
+      {dialogoEnvio === "opciones" && (
+        <ModalEnviarCotizacion
+          cotizacion={c}
+          onCerrar={() => setDialogoEnvio(null)}
+          onWhatsApp={(resultado) => {
+            setDialogoEnvio(null);
+            setAvisoWhatsApp(resultado);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          onCorreo={() => setDialogoEnvio("correo")}
+        />
+      )}
+
+      {/* Formulario de correo: al enviarse, la cotización regresa ya en Enviada (HU-19) */}
+      {dialogoEnvio === "correo" && (
+        <ModalCorreoCotizacion
+          cotizacion={c}
+          onCerrar={() => setDialogoEnvio(null)}
+          onEnviado={(actualizada, para) => {
+            setCotizacion(actualizada);
+            setDialogoEnvio(null);
+            setCorreoEnviado(para);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
 
       {/* Confirmación de la respuesta del cliente */}
       <Modal

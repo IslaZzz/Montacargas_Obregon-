@@ -1,9 +1,10 @@
-import { getApi, patchApi, putApi } from "../../services/apiClient";
+import { getApi, patchApi, postApi, putApi } from "../../services/apiClient";
 import type {
   CorregirCotizacionRequest,
   Cotizacion,
   CotizacionResumen,
   DescuentoRequest,
+  EnvioCorreoRequest,
   EstadoCotizacion,
   TrasladoRequest,
 } from "./cotizacionesTypes";
@@ -52,3 +53,7 @@ export const corregirCotizacion = (id: number, datos: CorregirCotizacionRequest)
 // Marca el precio como definido al terminar el último paso
 export const definirPrecioCotizacion = (id: number) =>
   patchApi<Cotizacion>(`/cotizaciones/${id}/precio-definido`, {});
+
+// Envía el PDF por correo; si era Borrador, regresa la cotización ya en Enviada (HU-19)
+export const enviarPorCorreo = (id: number, datos: EnvioCorreoRequest) =>
+  postApi<Cotizacion>(`/cotizaciones/${id}/envio-correo`, datos);
