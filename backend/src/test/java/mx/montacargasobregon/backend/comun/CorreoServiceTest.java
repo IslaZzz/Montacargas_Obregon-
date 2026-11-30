@@ -2,6 +2,7 @@ package mx.montacargasobregon.backend.comun;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -24,10 +25,12 @@ import org.springframework.web.server.ResponseStatusException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import mx.montacargasobregon.backend.comun.CorreoService.Adjunto;
 
 class CorreoServiceTest {
 
     private static final byte[] PDF = "%PDF-1.4 prueba".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] XML = "<?xml version=\"1.0\"?><cfdi/>".getBytes(StandardCharsets.US_ASCII);
 
     private JavaMailSender servidor;
     private ObjectProvider<JavaMailSender> servidores;
@@ -39,6 +42,13 @@ class CorreoServiceTest {
         when(servidor.createMimeMessage()).thenAnswer(i -> new MimeMessage((Session) null));
         servidores = mock(ObjectProvider.class);
         when(servidores.getIfAvailable()).thenReturn(servidor);
+    }
+
+    // El correo tal como sale, para revisar los adjuntos
+    private String crudo(MimeMessage mensaje) throws Exception {
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        mensaje.writeTo(salida);
+        return salida.toString(StandardCharsets.US_ASCII);
     }
 
     @Test
@@ -53,10 +63,22 @@ class CorreoServiceTest {
         assertEquals("juan.perez@ejemplo.com", mensaje.getAllRecipients()[0].toString());
         assertEquals("rentas@ejemplo.com", mensaje.getFrom()[0].toString());
         assertEquals("Cotización COT-0004", mensaje.getSubject());
+        assertTrue(crudo(mensaje).contains("COT-0004.pdf"));
+    }
 
-        ByteArrayOutputStream crudo = new ByteArrayOutputStream();
-        mensaje.writeTo(crudo);
-        assertTrue(crudo.toString(StandardCharsets.US_ASCII).contains("COT-0004.pdf"));
+    @Test
+    void enviaVariosAdjuntosEnElMismoCorreo() throws Exception {
+        CorreoService correo = new CorreoService(servidores, "smtp.ejemplo.com", "rentas@ejemplo.com", "");
+
+        correo.enviar("juan.perez@ejemplo.com", "Factura F-001", "Hola Juan.", List.of(
+                new Adjunto("F-001.pdf", "application/pdf", PDF),
+                new Adjunto("F-001.xml", "application/xml", XML)));
+
+        ArgumentCaptor<MimeMessage> enviado = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(servidor).send(enviado.capture());
+        String texto = crudo(enviado.getValue());
+        assertTrue(texto.contains("F-001.pdf"));
+        assertTrue(texto.contains("F-001.xml"));
     }
 
     @Test
