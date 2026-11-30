@@ -6,6 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import mx.montacargasobregon.backend.comun.CorreoService;
 import mx.montacargasobregon.backend.cotizaciones.dto.EnvioCorreoRequest;
+import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
 
 /**
@@ -29,11 +30,12 @@ public class EnvioCotizacionService {
     }
 
     /**
-     * Manda el PDF por correo. Si era Borrador, después del envío pasa a Enviada;
-     * si el correo falla, lanza el error y el estado no cambia.
+     * Manda el PDF por correo. Todo se valida antes de enviar: si algo no permite pasarla a Enviada,
+     * el cliente no recibe nada. Si era Borrador, después del envío pasa a Enviada;
+     * si el correo falla (502 o 503), el estado no cambia.
      */
     public void enviarPorCorreo(Long id, EnvioCorreoRequest datos) {
-        var cotizacion = cotizacionService.obtener(id);
+        Cotizacion cotizacion = cotizacionService.obtener(id);
 
         // Se envía un Borrador con el precio listo, o una Enviada que se reenvía
         EstadoCotizacion estado = cotizacion.getEstado();
@@ -43,6 +45,11 @@ public class EnvioCotizacionService {
         if (!enviada && !borradorListo) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Esta cotización no se puede enviar en su estado actual.");
+        }
+
+        // Las mismas reglas del PATCH /estado (equipos, descuento autorizado...), antes de mandar nada
+        if (!enviada) {
+            cotizacionService.validarCambioDeEstado(id, EstadoCotizacion.ENVIADA);
         }
 
         // Responde 409 si está en autorización o no tiene equipos
