@@ -17,6 +17,7 @@ import {
   nombreCompleto,
   textoDias,
 } from "../cotizaciones/cotizacionesUtils";
+import BloqueFacturas from "../facturas/BloqueFacturas";
 import RegistrarPagoModal from "./RegistrarPagoModal";
 import { cancelarContrato, obtenerContrato } from "./contratosApi";
 import type { Contrato } from "./contratosTypes";
@@ -48,6 +49,8 @@ export default function DetalleContrato() {
   // HU-24: diálogo «Registrar pago» y el aviso después de guardar
   const [registrando, setRegistrando] = useState(false);
   const [avisoPago, setAvisoPago] = useState("");
+  // HU-25: correo al que se acaba de enviar una factura
+  const [avisoFactura, setAvisoFactura] = useState("");
 
   // Cancelación (HU-26): la ventana, lo escrito en «Motivo» y sus errores
   const [cancelando, setCancelando] = useState(false);
@@ -130,6 +133,7 @@ export default function DetalleContrato() {
     try {
       setContrato(await cancelarContrato(k.id, motivo.trim()));
       setAvisoPago("");
+      setAvisoFactura("");
       setCancelando(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
@@ -157,8 +161,18 @@ export default function DetalleContrato() {
         </div>
       )}
 
+      {/* Después de adjuntar y enviar una factura (HU-25, criterio 4) */}
+      {avisoFactura && (
+        <div className="aviso-exito" role="status">
+          <span className="material-symbols-rounded">check_circle</span>
+          <div>
+            <strong>Factura enviada a {avisoFactura}</strong>
+          </div>
+        </div>
+      )}
+
       {/* Al aceptar la cotización se abre aquí con este aviso (HU-23) */}
-      {recienGenerado && !vencido && !cancelado && !avisoPago && (
+      {recienGenerado && !vencido && !cancelado && !avisoPago && !avisoFactura && (
         <div className="aviso-exito" role="status">
           <span className="material-symbols-rounded">check_circle</span>
           <div>
@@ -356,6 +370,7 @@ export default function DetalleContrato() {
                   className="btn btn-primary"
                   onClick={() => {
                     setAvisoPago("");
+                    setAvisoFactura("");
                     setRegistrando(true);
                   }}
                 >
@@ -415,6 +430,19 @@ export default function DetalleContrato() {
               </div>
             )}
           </section>
+
+          {/* Facturas (HU-25) */}
+          <BloqueFacturas
+            ruta={`/contratos/${k.id}`}
+            onAbrir={() => {
+              setAvisoPago("");
+              setAvisoFactura("");
+            }}
+            onEnviada={(correo) => {
+              setAvisoFactura(correo);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
 
           <section className="tarjeta detalle-totales">
             <h2>Totales</h2>

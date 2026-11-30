@@ -1,4 +1,3 @@
-
 // Se lanza cuando el backend responde 401: la sesión venció o se cerró (HU-28).
 // SesionProvider lo escucha y manda a «Iniciar sesión».
 export const EVENTO_SIN_SESION = "montacargas:sin-sesion";
@@ -19,24 +18,14 @@ export async function getApi<T>(
 
   if (!respuesta.ok) {
     revisarSesion(respuesta);
-    throw new Error(`Error ${respuesta.status}`);
+      throw new ErrorHttp(respuesta.status);
   }
 
   return respuesta.json() as Promise<T>;
 }
 
-// Envía datos al backend y convierte sus errores en ErrorApi
-async function enviarApi<T>(
-  metodo: "POST" | "PUT" | "PATCH" | "DELETE",
-  ruta: string,
-  cuerpo: unknown,
-): Promise<T> {
-  const respuesta = await fetch(`/api${ruta}`, {
-    method: metodo,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(cuerpo),
-  });
-
+// Lee la respuesta de un envío: si trae error lo convierte en ErrorApi con el mensaje del backend
+async function leerRespuesta<T>(respuesta: Response): Promise<T> {
   if (!respuesta.ok) {
     revisarSesion(respuesta);
     let datos: { mensaje?: string; errores?: Record<string, string> } = {};
@@ -57,9 +46,33 @@ async function enviarApi<T>(
   return respuesta.json() as Promise<T>;
 }
 
+// Envía datos al backend y convierte sus errores en ErrorApi
+async function enviarApi<T>(
+  metodo: "POST" | "PUT" | "PATCH" | "DELETE",
+  ruta: string,
+  cuerpo: unknown,
+): Promise<T> {
+  const respuesta = await fetch(`/api${ruta}`, {
+    method: metodo,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  });
+  return leerRespuesta<T>(respuesta);
+}
+
 // Crea un registro
 export function postApi<T>(ruta: string, cuerpo: unknown): Promise<T> {
   return enviarApi<T>("POST", ruta, cuerpo);
+}
+
+// Envía archivos (multipart/form-data), por ejemplo el PDF y el XML de una factura (HU-25).
+// No lleva Content-Type: el navegador lo pone solo, con el separador de las partes
+export async function postFormApi<T>(ruta: string, formulario: FormData): Promise<T> {
+  const respuesta = await fetch(`/api${ruta}`, {
+    method: "POST",
+    body: formulario,
+  });
+  return leerRespuesta<T>(respuesta);
 }
 
 export function putApi<T>(ruta: string, cuerpo: unknown): Promise<T> {
@@ -83,5 +96,16 @@ export class ErrorApi extends Error {
   constructor(mensaje: string, errores: Record<string, string> = {}) {
     super(mensaje);
     this.errores = errores;
+  }
+}
+
+// Error de getApi con el código HTTP (404, 500...), para no depender del texto del mensaje.
+// El mensaje sigue siendo "Error 404", igual que antes, para no cambiar a quien ya lo usa
+export class ErrorHttp extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`Error ${status}`);
+    this.status = status;
   }
 }

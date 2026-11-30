@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
@@ -40,6 +41,17 @@ public class ManejadorErrores {
 
         return ResponseEntity.status(ex.getStatusCode()).body(Map.of(
                 "mensaje", mensaje,
+                "errores", Map.of()));
+    }
+
+    /**
+     * Un archivo pasa de spring.servlet.multipart.max-file-size (10 MB): responde 400 con el mismo formato,
+     * en lugar de un 500 (HU-25).
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> archivoPesado(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "mensaje", "Cada archivo puede pesar hasta 10 MB.",
                 "errores", Map.of()));
     }
 }
