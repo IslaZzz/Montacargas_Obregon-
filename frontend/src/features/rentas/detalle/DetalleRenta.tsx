@@ -10,6 +10,7 @@ import CartaResponsiva from "../../cartas/CartaResponsiva";
 import type { Carta } from "../../cartas/cartasTypes";
 import { NOMBRE_ESTADO as NOMBRE_CARTA } from "../../cartas/cartasUtils";
 import { useCarta } from "../../cartas/useCarta";
+import BloqueFacturas from "../../facturas/BloqueFacturas";
 import { obtenerDetalleRenta } from "./detalleApi";
 import type { DetalleRenta as Detalle, EstadoRenta } from "./detalleTypes";
 import { cuandoEs, diaLargo, diasDeRenta, periodo } from "./detalleUtils";
@@ -35,6 +36,7 @@ function ChipRenta({ estado }: { estado: EstadoRenta }) {
  * Detalle de una renta (OHU-03): /rentas/:id.
  * Programada: arriba va la carta (OHU-04 y OHU-05). En curso: arriba va la recolección (OHU-12),
  * y si la carta está generada sin firmar, su bloque sigue abajo para registrar la firma.
+ * Abajo, las facturas del contrato de la renta (HU-25).
  */
 export default function DetalleRenta() {
   const { id } = useParams();
@@ -77,6 +79,13 @@ export default function DetalleRenta() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
+
+  // Después de adjuntar y enviar una factura (HU-25, criterio 4)
+  function facturaEnviada(correo: string) {
+    setExito({ titulo: `Factura enviada a ${correo}`, texto: "" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   if (!detalle) {
     return (
       <div className="pagina">
@@ -186,6 +195,13 @@ export default function DetalleRenta() {
               </div>
             </div>
           )}
+
+          {/* Facturas del contrato de esta renta (HU-25). Si la renta no tiene contrato, no se muestra */}
+          <BloqueFacturas
+            ruta={`/rentas/${id}`}
+            onAbrir={() => setExito(null)}
+            onEnviada={facturaEnviada}
+          />
         </div>
       </div>
 
