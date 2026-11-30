@@ -65,11 +65,16 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
   const [errorGeneral, setErrorGeneral] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  const refs = {
-    para: useRef<HTMLInputElement>(null),
-    asunto: useRef<HTMLInputElement>(null),
-    mensaje: useRef<HTMLTextAreaElement>(null),
-  };
+  const refPara = useRef<HTMLInputElement>(null);
+  const refAsunto = useRef<HTMLInputElement>(null);
+  const refMensaje = useRef<HTMLTextAreaElement>(null);
+
+  // Pone el cursor en el primer campo con error (solo se llama al enviar, no al dibujar)
+  function enfocar(campo: CampoCorreo) {
+    if (campo === "para") refPara.current?.focus();
+    else if (campo === "asunto") refAsunto.current?.focus();
+    else refMensaje.current?.focus();
+  }
 
   function cambiar(campo: CampoCorreo, valor: string) {
     setDatos((d) => ({ ...d, [campo]: valor }));
@@ -97,7 +102,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
     setErrores(encontrados);
     const primero = campos.find((campo) => encontrados[campo]);
     if (primero) {
-      refs[primero].current?.focus();
+      enfocar(primero);
       return;
     }
 
@@ -176,7 +181,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
           <label htmlFor="correo-para">Para</label>
           <input
             id="correo-para"
-            ref={refs.para}
+            ref={refPara}
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -198,7 +203,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
           <label htmlFor="correo-asunto">Asunto</label>
           <input
             id="correo-asunto"
-            ref={refs.asunto}
+            ref={refAsunto}
             type="text"
             value={datos.asunto}
             maxLength={150}
@@ -212,7 +217,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
           <label htmlFor="correo-mensaje">Mensaje</label>
           <textarea
             id="correo-mensaje"
-            ref={refs.mensaje}
+            ref={refMensaje}
             rows={8}
             value={datos.mensaje}
             maxLength={2000}
