@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/buttons";
+import { ErrorHttp } from "../../services/apiClient";
 import { formatoFecha } from "../../utils/formato";
 import AdjuntarFacturaModal from "./AdjuntarFacturaModal";
-import { obtenerFacturas, urlArchivoFactura } from "./facturasApi";
+import { obtenerFacturas } from "./facturasApi";
 import type { Facturas } from "./facturasTypes";
 import { nombreFactura } from "./facturasUtils";
 import "../../styles/facturas/facturas.css";
@@ -33,7 +34,8 @@ export default function BloqueFacturas({ ruta, onAbrir, onEnviada }: Props) {
       })
       .catch((e) => {
         if (!vigente) return;
-        if (e instanceof Error && e.message === "Error 404") setSinContrato(true);
+        // 404: la renta no tiene contrato (renta de Operativo sin cotización)
+        if (e instanceof ErrorHttp && e.status === 404) setSinContrato(true);
         else setError("No fue posible cargar las facturas.");
       });
     return () => {
@@ -49,7 +51,7 @@ export default function BloqueFacturas({ ruta, onAbrir, onEnviada }: Props) {
     <section className="tarjeta facturas">
       <div className="facturas-titulo">
         <h2>Facturas{datos ? ` (${lista.length})` : ""}</h2>
-        {datos?.puedeAdjuntar && (
+        {datos && (
           <Button
             type="button"
             variant="primary"
@@ -100,13 +102,7 @@ export default function BloqueFacturas({ ruta, onAbrir, onEnviada }: Props) {
                         {nombreFactura(f)}
                         {f.id === recienId && <span className="facturas-nueva">Nueva</span>}
                       </strong>
-                      <small>
-                        <a href={urlArchivoFactura(f.id, "pdf")} target="_blank" rel="noopener noreferrer">
-                          PDF
-                        </a>
-                        {" · "}
-                        <a href={urlArchivoFactura(f.id, "xml", true)}>XML</a>
-                      </small>
+                      <small>PDF · XML</small>
                     </span>
                   </span>
                 </td>

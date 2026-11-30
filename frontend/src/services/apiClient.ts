@@ -18,7 +18,7 @@ export async function getApi<T>(
 
   if (!respuesta.ok) {
     revisarSesion(respuesta);
-    throw new Error(`Error ${respuesta.status}`);
+      throw new ErrorHttp(respuesta.status);
   }
 
   return respuesta.json() as Promise<T>;
@@ -96,5 +96,16 @@ export class ErrorApi extends Error {
   constructor(mensaje: string, errores: Record<string, string> = {}) {
     super(mensaje);
     this.errores = errores;
+  }
+}
+
+// Error de getApi con el código HTTP (404, 500...), para no depender del texto del mensaje.
+// El mensaje sigue siendo "Error 404", igual que antes, para no cambiar a quien ya lo usa
+export class ErrorHttp extends Error {
+  status: number;
+
+  constructor(status: number) {
+    super(`Error ${status}`);
+    this.status = status;
   }
 }
