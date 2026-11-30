@@ -213,3 +213,115 @@
     font-size: 11px;
   }
 }
+
+/* ===== Contratos y rentas (HU-34) ===== */
+
+/* Buscador y filtro «Estado» */
+.contratos-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.contratos-buscador {
+  flex: 0 1 420px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--primary-teal);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primary-teal);
+}
+.contratos-buscador:focus-within,
+.contratos-estado:focus-within {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 2px;
+}
+.contratos-buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--primary-teal);
+}
+.contratos-estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--primary-teal);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+.contratos-estado select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Tabla: misma base que la de cotizaciones */
+.contratos-tabla .contrato-folio {
+  font-weight: 700;
+  color: var(--primary-teal);
+  text-decoration: none;
+}
+.contratos-tabla .contrato-folio:hover {
+  text-decoration: underline;
+}
+.contratos-tabla .celda-monto {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* La última columna (Renta) va a la izquierda, como en el prototipo */
+.contratos-tabla .data-table th:last-child,
+.contratos-tabla .data-table td:last-child {
+  text-align: left;
+}
+
+/* Columna «Renta» */
+.contrato-renta {
+  font-weight: 600;
+}
+.contrato-renta-programada {
+  color: var(--secondary-mint);
+}
+.contrato-renta-en-curso {
+  color: var(--ok-green-outline);
+}
+.contrato-renta-cerrada,
+.contrato-renta-cancelada,
+.contrato-renta-sin {
+  font-weight: 400;
+  color: var(--text-foreground);
+}
+
+.contrato-tarjeta-cliente {
+  overflow-wrap: anywhere;
+}
+
+.contratos-nota {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-foreground);
+}
+
+@media (max-width: 700px) {
+  .contratos-buscador,
+  .contratos-estado {
+    flex: 1 1 100%;
+  }
+  .contratos-estado select {
+    flex: 1;
+  }
+}
