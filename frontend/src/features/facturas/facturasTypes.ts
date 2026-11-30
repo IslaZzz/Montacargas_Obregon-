@@ -13,7 +13,6 @@ export interface Facturas {
   contratoFolio: string;
   cliente: string;
   correoCliente: string;
-  puedeAdjuntar: boolean; // Un Apartado vencido ya no acepta facturas
   facturas: Factura[]; // De la más reciente a la más antigua
 }
 

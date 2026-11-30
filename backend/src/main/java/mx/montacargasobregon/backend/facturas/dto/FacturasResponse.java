@@ -11,6 +11,5 @@ public record FacturasResponse(
         String contratoFolio,
         String cliente, // Empresa, o el nombre si no tiene empresa
         String correoCliente,
-        boolean puedeAdjuntar, // Un Apartado vencido ya no acepta facturas
         List<FacturaResponse> facturas) {
 }
