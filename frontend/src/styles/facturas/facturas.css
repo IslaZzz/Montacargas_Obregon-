@@ -1,0 +1,313 @@
+/* Facturas del contrato o de la renta (HU-25) */
+
+/* ===== Bloque ===== */
+.facturas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px;
+  background: var(--off-white-background);
+  border: 2px solid var(--secondary-mint);
+  border-radius: 4px;
+  color: var(--primary-teal);
+}
+.facturas h2 {
+  margin: 0;
+}
+
+.facturas-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.facturas-texto,
+.facturas-error {
+  margin: 0;
+  font-size: 15px;
+}
+.facturas-error {
+  color: var(--warning-red-outline);
+  font-weight: 600;
+}
+
+.facturas-vacio {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.facturas-vacio p {
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--text-foreground);
+}
+
+/* ===== Tabla ===== */
+.facturas-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  color: var(--primary-teal);
+}
+.facturas-tabla th {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 2px solid rgba(15, 61, 76, 0.3);
+}
+.facturas-tabla td {
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid rgba(15, 61, 76, 0.15);
+  vertical-align: top;
+}
+
+.facturas-archivo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.facturas-archivo > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+/* Nombres largos sin espacios se parten en lugar de salirse */
+.facturas-archivo strong {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.facturas-archivo small {
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+.facturas-archivo a {
+  color: var(--secondary-mint);
+  font-weight: 600;
+}
+
+/* Los correos largos se parten donde haga falta */
+.facturas-correo {
+  overflow-wrap: anywhere;
+}
+
+/* «Nueva», como en el prototipo */
+.facturas-nueva {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: var(--reminder-yellow);
+  color: #a66c0b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.facturas-nueva::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.facturas-nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+/* Aviso «Factura enviada a {correo}»: el correo se parte dentro del aviso en vez de salirse */
+.detalle-contrato .aviso-exito > div,
+.detalle-renta .aviso-texto {
+  min-width: 0;
+}
+.detalle-contrato .aviso-exito strong,
+.detalle-renta .aviso-texto strong {
+  overflow-wrap: anywhere;
+}
+
+/* ===== Diálogo «Adjuntar factura» ===== */
+.factura-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: min(560px, 80vw);
+}
+
+.factura-indicacion,
+.factura-ayuda {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-foreground);
+}
+.factura-ayuda {
+  margin-top: -8px;
+  font-size: 13px;
+}
+
+.factura-zonas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.factura-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.factura-campo-etiqueta {
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+
+.factura-entrada {
+  display: none;
+}
+
+.factura-zona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 140px;
+  padding: 16px;
+  border: 1.5px solid var(--secondary-mint);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--primary-teal);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.factura-zona:hover,
+.factura-zona-encima {
+  background: var(--off-white-background);
+  border-style: dashed;
+}
+.factura-zona:focus-visible {
+  outline: 2px solid var(--primary-teal);
+  outline-offset: 2px;
+}
+.factura-zona .material-symbols-rounded {
+  font-size: 26px;
+  color: var(--secondary-mint);
+}
+.factura-zona span,
+.factura-zona small {
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+.factura-archivo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 140px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--ok-green-outline);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--primary-teal);
+}
+.factura-archivo > div {
+  flex: 1;
+  min-width: 0;
+}
+.factura-archivo p {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.factura-archivo span {
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+.factura-ok .material-symbols-rounded {
+  color: var(--ok-green-outline);
+}
+.factura-quitar {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--primary-teal);
+  cursor: pointer;
+}
+
+/* Falta, no es PDF/XML o pesa demasiado */
+.factura-zona-error,
+.factura-zona-error:hover {
+  border: 1.5px solid var(--warning-red-outline);
+}
+.factura-zona-error .material-symbols-rounded {
+  color: var(--warning-red-outline);
+}
+.factura-zona-mensaje {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warning-red-outline);
+}
+
+@media (max-width: 700px) {
+  .facturas {
+    padding: 16px;
+  }
+  .factura-zonas {
+    grid-template-columns: 1fr;
+  }
+  .factura-zona,
+  .factura-archivo {
+    min-height: 100px;
+  }
+  .facturas-titulo .btn {
+    width: 100%;
+  }
+
+  /* Cada factura como tarjeta, con la etiqueta arriba y el valor debajo a todo lo ancho */
+  .facturas-tabla thead {
+    display: none;
+  }
+  .facturas-tabla,
+  .facturas-tabla tbody,
+  .facturas-tabla tr,
+  .facturas-tabla td {
+    display: block;
+  }
+  .facturas-tabla tr {
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid rgba(15, 61, 76, 0.2);
+    border-radius: 8px;
+  }
+  .facturas-tabla td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 6px 0;
+    border: none;
+    text-align: left;
+  }
+  .facturas-tabla td::before {
+    content: attr(data-etiqueta);
+    font-size: 13px;
+    color: var(--text-foreground);
+    white-space: nowrap;
+  }
+}
