@@ -1,4 +1,5 @@
 import type { Cotizacion, RentaDeCotizacion } from "../cotizaciones/cotizacionesTypes";
+import type { EstadoRenta } from "../rentas/detalle/detalleTypes";
 
 // Equivale a EstadoContrato del backend. Contratado llega con el anticipo (HU-24) y Cancelado con HU-26
 export type EstadoContrato = "APARTADO" | "APARTADO_VENCIDO" | "CONTRATADO" | "CANCELADO";
@@ -43,4 +44,16 @@ export interface Contrato {
   devuelveAnticipo: boolean;
   motivoCancelacion: string | null;
   fechaCancelacion: string | null;
+}
+
+// Equivale a ContratoResumenResponse: una fila de «Contratos y rentas» (HU-34)
+export interface ContratoResumen {
+  id: number;
+  folio: string;
+  cliente: string; // Nombre completo
+  empresa: string | null;
+  fechaEntrega: string;
+  total: number; // Total con IVA
+  estado: EstadoContrato;
+  rentaEstado: EstadoRenta | null; // null mientras no tiene renta
 }
