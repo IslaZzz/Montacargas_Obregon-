@@ -1,6 +1,7 @@
 package mx.montacargasobregon.backend.contratos.controlador;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import mx.montacargasobregon.backend.contratos.dto.CancelarContratoRequest;
 import mx.montacargasobregon.backend.contratos.dto.ContratoResponse;
+import mx.montacargasobregon.backend.contratos.dto.ContratoResumenResponse;
 import mx.montacargasobregon.backend.contratos.dto.RegistrarPagoRequest;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.contratos.servicio.CancelacionContratoService;
@@ -42,6 +44,12 @@ public class ContratoController {
         this.servicio = servicio;
         this.pdfServicio = pdfServicio;
         this.cancelaciones = cancelaciones;
+    }
+
+    /** GET /api/contratos: todos los contratos, el más nuevo primero, con el estado de su renta (HU-34). */
+    @GetMapping
+    public List<ContratoResumenResponse> listar() {
+        return servicio.listar();
     }
 
     /** GET /api/contratos/5: el detalle del contrato con id 5; si no existe, responde 404. */

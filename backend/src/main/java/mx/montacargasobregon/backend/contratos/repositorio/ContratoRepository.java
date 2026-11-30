@@ -24,6 +24,17 @@ public interface ContratoRepository extends JpaRepository<Contrato, Long> {
     // Los contratos en ese estado (para revisar qué apartados vencieron)
     List<Contrato> findByEstado(EstadoContrato estado);
 
+    // Todos los contratos con su cotización y su cliente, el más nuevo primero (HU-34).
+    // Se traen juntos para no hacer una consulta por cada fila
+    @Query("""
+            select k
+            from Contrato k
+            join fetch k.cotizacion c
+            join fetch c.cliente
+            order by k.id desc
+            """)
+    List<Contrato> findAllConCliente();
+
     /**
      * De esos equipos, los que están en el contrato de otra cotización con ese estado y en fechas que se
      * empalman con [desde, hasta). Se compara por día, como la disponibilidad.
