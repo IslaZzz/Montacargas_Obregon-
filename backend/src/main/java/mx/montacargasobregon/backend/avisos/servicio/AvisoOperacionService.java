@@ -80,6 +80,27 @@ public class AvisoOperacionService {
                 traslado.getRenta(), LocalDateTime.now()));
     }
 
+    // ---- cancelación (la llama comercial) ----
+
+    /**
+     * HU-26: el cliente canceló antes de la entrega. La oficina ya no la prepara y el operador que tenía
+     * asignado un traslado se entera de que salió de su lista.
+     */
+    @Transactional
+    public void rentaCancelada(Renta renta, List<Traslado> cancelados) {
+        int total = renta.getEquipos().size();
+        avisarOficina(TipoAvisoOperacion.RENTA_CANCELADA, renta, "Renta cancelada: " + renta.getFolio(),
+                "El cliente canceló: ya no se " + (total == 1 ? "entrega 1 equipo" : "entregan " + total + " equipos")
+                        + ". Renta " + renta.getFolio() + ", " + cliente(renta.getCliente()) + ".");
+
+        cancelados.stream()
+                .filter(t -> t.getResponsable() != null)
+                .forEach(t -> avisos.save(AvisoOperacion.paraPersonal(t.getResponsable(),
+                        TipoAvisoOperacion.RENTA_CANCELADA, "La tarea " + t.getFolio() + " se canceló",
+                        "Ya no está en tu lista. Renta " + renta.getFolio() + ", " + cliente(renta.getCliente()) + ".",
+                        renta, LocalDateTime.now())));
+    }
+
     // ---- oficina ----
 
     @Transactional(readOnly = true)
@@ -121,10 +142,14 @@ public class AvisoOperacionService {
 
     /** Un aviso para cada auxiliar activo: cada quien lo marca como leído por su lado. */
     private void avisarOficina(TipoAvisoOperacion tipo, Traslado traslado, String titulo, String detalle) {
+        avisarOficina(tipo, traslado.getRenta(), titulo, detalle);
+    }
+
+    private void avisarOficina(TipoAvisoOperacion tipo, Renta renta, String titulo, String detalle) {
         LocalDateTime ahora = LocalDateTime.now();
         List<AvisoOperacion> nuevos = usuarios.findAll().stream()
                 .filter(u -> u.getTipo() == TipoUsuario.AUXILIAR && u.isActivo())
-                .map(u -> AvisoOperacion.paraUsuario(u, tipo, titulo, detalle, traslado.getRenta(), ahora))
+                .map(u -> AvisoOperacion.paraUsuario(u, tipo, titulo, detalle, renta, ahora))
                 .toList();
         avisos.saveAll(nuevos);
     }

@@ -1,4 +1,5 @@
 import type { ChipStatus } from "../../components/chips";
+import { textoDias } from "../cotizaciones/cotizacionesUtils";
 import type { EstadoContrato, TipoPago } from "./contratosTypes";
 
 // Texto y chip de cada estado del contrato
@@ -9,6 +10,7 @@ export const ESTADOS_CONTRATO: Record<
   APARTADO: { etiqueta: "Apartado", chip: "apartado" },
   APARTADO_VENCIDO: { etiqueta: "Apartado vencido", chip: "apartado-vencido" },
   CONTRATADO: { etiqueta: "Contratado", chip: "contratado" },
+  CANCELADO: { etiqueta: "Cancelado", chip: "cancelado" },
 };
 
 // Opciones de «Tipo» en el diálogo y en la tabla de pagos (HU-24)
@@ -24,6 +26,14 @@ export function hoyISO() {
   const dia = String(hoy.getDate()).padStart(2, "0");
   return `${hoy.getFullYear()}-${mes}-${dia}`;
 }
+
+// "Con 5 días de anticipación: Se devuelve el anticipo completo" (HU-26)
+export const textoAnticipacion = (dias: number, devuelveAnticipo: boolean) =>
+  `Con ${textoDias(dias)} de anticipación: ${
+    devuelveAnticipo
+      ? "Se devuelve el anticipo completo"
+      : "Se pierde el anticipo (penalización)"
+  }`;
 
 // Lo que dice el PDF del contrato después del anticipo (ContratoPdfService)
 export const TITULO_POLITICA = "POLÍTICA DE CANCELACIÓN Y PENALIZACIONES";

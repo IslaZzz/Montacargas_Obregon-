@@ -71,6 +71,9 @@ public interface TrasladoRepository extends JpaRepository<Traslado, Long> {
     """)
     List<Traslado> buscarPorOperador(@Param("operadorId") Long operadorId);
 
+    /** Todos los traslados de la renta, para cancelarlos junto con ella (HU-26). */
+    List<Traslado> findByRenta(Renta renta);
+
     /** Si la renta ya tiene un traslado de ese tipo que no esté cancelado. */
     boolean existsByRentaAndTipoAndEstadoNot(Renta renta, TipoTraslado tipo, EstadoTraslado estado);
 

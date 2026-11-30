@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import Chip from "../../components/chips";
+import Modal from "../../components/Modal";
 import { useTitulo } from "../../hooks/useTitulo";
+import { ErrorApi } from "../../services/apiClient";
 import {
   aFecha,
   formatoDireccion,
@@ -10,11 +12,15 @@ import {
   formatoMoneda,
   formatoTelefono,
 } from "../../utils/formato";
-import { nombreCompleto, textoDias } from "../cotizaciones/cotizacionesUtils";
+import {
+  ESTADOS_RENTA,
+  nombreCompleto,
+  textoDias,
+} from "../cotizaciones/cotizacionesUtils";
 import RegistrarPagoModal from "./RegistrarPagoModal";
-import { obtenerContrato } from "./contratosApi";
+import { cancelarContrato, obtenerContrato } from "./contratosApi";
 import type { Contrato } from "./contratosTypes";
-import { ESTADOS_CONTRATO, TIPOS_PAGO } from "./contratosUtils";
+import { ESTADOS_CONTRATO, TIPOS_PAGO, textoAnticipacion } from "./contratosUtils";
 import "../../styles/cotizaciones/cotizaciones.css";
 import "../../styles/contratos/contratos.css";
 
@@ -42,6 +48,13 @@ export default function DetalleContrato() {
   // HU-24: diálogo «Registrar pago» y el aviso después de guardar
   const [registrando, setRegistrando] = useState(false);
   const [avisoPago, setAvisoPago] = useState("");
+
+  // Cancelación (HU-26): la ventana, lo escrito en «Motivo» y sus errores
+  const [cancelando, setCancelando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [errorMotivo, setErrorMotivo] = useState("");
+  const [errorCancelar, setErrorCancelar] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   useTitulo(contrato ? `Contrato ${contrato.folio}` : "Contrato");
 
@@ -75,9 +88,10 @@ export default function DetalleContrato() {
   const empresa = c.cliente.empresa;
   const vencido = k.estado === "APARTADO_VENCIDO";
   const contratado = k.estado === "CONTRATADO";
+  const cancelado = k.estado === "CANCELADO";
   const fechaLimite = formatoFecha(k.fechaLimiteAnticipo);
-  // Un Apartado vencido no acepta pagos, y cuando ya no hay pendiente no hay nada que registrar
-  const aceptaPagos = !vencido && k.pendiente > 0;
+  // Un Apartado vencido o un Cancelado no aceptan pagos, y sin pendiente no hay nada que registrar
+  const aceptaPagos = !vencido && !cancelado && k.pendiente > 0;
   const faltaAnticipo = Math.max(k.anticipo - k.pagado, 0);
 
   function pagoGuardado(actualizado: Contrato) {
@@ -94,6 +108,41 @@ export default function DetalleContrato() {
   const subtotalEquipos = c.partidas.reduce((suma, p) => suma + p.importe, 0);
   const traslado = c.trasladoEntrega + c.trasladoRecoleccion;
 
+  // Mientras se guarda, la ventana no se cierra
+  const cerrarCancelacion = () => {
+    if (!guardando) setCancelando(false);
+  };
+
+  const abrirCancelacion = () => {
+    setMotivo("");
+    setErrorMotivo("");
+    setErrorCancelar("");
+    setCancelando(true);
+  };
+
+  async function confirmarCancelacion() {
+    if (!motivo.trim()) {
+      setErrorMotivo("Escribe el motivo de la cancelación");
+      return;
+    }
+    setGuardando(true);
+    setErrorCancelar("");
+    try {
+      setContrato(await cancelarContrato(k.id, motivo.trim()));
+      setAvisoPago("");
+      setCancelando(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      setErrorCancelar(
+        err instanceof ErrorApi
+          ? err.message
+          : "No se pudo cancelar el contrato. Intenta de nuevo.",
+      );
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   return (
     <div className="pagina detalle-cotizacion detalle-contrato">
       <VolverACotizaciones />
@@ -109,7 +158,7 @@ export default function DetalleContrato() {
       )}
 
       {/* Al aceptar la cotización se abre aquí con este aviso (HU-23) */}
-      {recienGenerado && !vencido && !avisoPago && (
+      {recienGenerado && !vencido && !cancelado && !avisoPago && (
         <div className="aviso-exito" role="status">
           <span className="material-symbols-rounded">check_circle</span>
           <div>
@@ -140,6 +189,21 @@ export default function DetalleContrato() {
         </div>
       )}
 
+      {/* Cancelado (HU-26): qué pasa con el anticipo según la anticipación */}
+      {cancelado && (
+        <div className="aviso-error" role="status">
+          <span className="material-symbols-rounded">cancel</span>
+          <div>
+            <strong>Contrato cancelado</strong>
+            <p>
+              {textoAnticipacion(k.diasAnticipacion, k.devuelveAnticipo)}.
+              {k.renta &&
+                ` La renta ${k.renta.folio} quedó cancelada y Operativo ya tiene el aviso.`}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Título, estado y botones */}
       <div className="detalle-titulo">
         <div className="detalle-titulo-texto">
@@ -160,6 +224,8 @@ export default function DetalleContrato() {
                 {" · "}Renta <Link to={`/rentas/${k.renta.id}`}>{k.renta.folio}</Link>
               </>
             )}
+            {k.fechaCancelacion &&
+              ` · Cancelado el ${formatoFecha(k.fechaCancelacion)}`}
           </p>
         </div>
 
@@ -173,6 +239,19 @@ export default function DetalleContrato() {
             </span>
             Descargar PDF
           </Link>
+          {/* Solo un Apartado o un contrato con la renta Programada (HU-26) */}
+          {k.puedeCancelarse && (
+            <button
+              type="button"
+              className="btn btn-tertiary btn-grande btn-rojo"
+              onClick={abrirCancelacion}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">
+                block
+              </span>
+              Cancelar contrato
+            </button>
+          )}
         </div>
       </div>
 
@@ -188,7 +267,8 @@ export default function DetalleContrato() {
         </div>
         <div className="tarjeta contrato-saldo contrato-saldo-pendiente">
           <span>Pendiente</span>
-          <strong>{formatoMoneda(k.pendiente)}</strong>
+          {/* Un contrato cancelado ya no tiene nada por cobrar (HU-26) */}
+          <strong>{formatoMoneda(cancelado ? 0 : k.pendiente)}</strong>
         </div>
       </div>
 
@@ -208,13 +288,29 @@ export default function DetalleContrato() {
                 {conMayuscula(diaYHora(c.fechaEntrega))} →{" "}
                 {diaYHora(c.fechaRecoleccion)} ({textoDias(c.dias)})
               </Dato>
-              <Dato etiqueta="Estado del apartado">
-                {contratado
-                  ? "Contratado: el anticipo está cubierto"
-                  : vencido
-                    ? `Apartado vencido el ${fechaLimite}: no se registró el anticipo`
-                    : `Apartado: si el anticipo no se registra a más tardar el ${fechaLimite}, el apartado vence solo`}
-              </Dato>
+              {cancelado ? (
+                <>
+                  <Dato etiqueta="Fecha de cancelación">
+                    {formatoFecha(k.fechaCancelacion!)}
+                  </Dato>
+                  <Dato etiqueta="Motivo de la cancelación">
+                    {k.motivoCancelacion}
+                  </Dato>
+                  {k.renta && (
+                    <Dato etiqueta="Renta">
+                      {k.renta.folio} · {ESTADOS_RENTA[k.renta.estado]}
+                    </Dato>
+                  )}
+                </>
+              ) : (
+                <Dato etiqueta="Estado del apartado">
+                  {contratado
+                    ? "Contratado: el anticipo está cubierto"
+                    : vencido
+                      ? `Apartado vencido el ${fechaLimite}: no se registró el anticipo`
+                      : `Apartado: si el anticipo no se registra a más tardar el ${fechaLimite}, el apartado vence solo`}
+                </Dato>
+              )}
               <Dato etiqueta="Lugar de entrega">
                 {formatoDireccion(c.direccionObra)}
               </Dato>
@@ -238,11 +334,13 @@ export default function DetalleContrato() {
               </div>
             ))}
             <p className="contrato-nota">
-              {contratado
-                ? `El anticipo está cubierto: la renta ${k.renta?.folio ?? ""} está programada con estos equipos.`
-                : vencido
-                ? "El apartado venció: estos equipos ya no muestran el aviso en otras cotizaciones."
-                : "Mientras el contrato está en Apartado, estos equipos siguen disponibles para otras cotizaciones, que muestran el aviso «Este equipo está en otra cotización aceptada». Se bloquean al registrar el anticipo."}
+              {cancelado
+                ? "El contrato se canceló: estos equipos quedaron libres para esas fechas."
+                : contratado
+                  ? `El anticipo está cubierto: la renta ${k.renta?.folio ?? ""} está programada con estos equipos.`
+                  : vencido
+                    ? "El apartado venció: estos equipos ya no muestran el aviso en otras cotizaciones."
+                    : "Mientras el contrato está en Apartado, estos equipos siguen disponibles para otras cotizaciones, que muestran el aviso «Este equipo está en otra cotización aceptada». Se bloquean al registrar el anticipo."}
             </p>
           </section>
         </div>
@@ -272,8 +370,14 @@ export default function DetalleContrato() {
                   receipt_long
                 </span>
                 <div>
-                  <strong>Aún no hay pagos registrados</strong>
-                  <p>Registra el anticipo para confirmar la renta.</p>
+                  <strong>
+                    {cancelado ? "No hubo pagos" : "Aún no hay pagos registrados"}
+                  </strong>
+                  <p>
+                    {cancelado
+                      ? "El contrato se canceló antes de recibir pagos."
+                      : "Registra el anticipo para confirmar la renta."}
+                  </p>
                 </div>
               </div>
             ) : (
@@ -304,7 +408,7 @@ export default function DetalleContrato() {
               <span>Anticipo 30%</span>
               <strong>{formatoMoneda(k.anticipo)}</strong>
             </div>
-            {!contratado && !vencido && (
+            {!contratado && !vencido && !cancelado && (
               <div className="totales-fila">
                 <span>Falta para el anticipo</span>
                 <strong>{formatoMoneda(faltaAnticipo)}</strong>
@@ -349,16 +453,18 @@ export default function DetalleContrato() {
               <span>Anticipo 30%</span>
               <strong>{formatoMoneda(k.anticipo)}</strong>
             </div>
-            <div className="totales-fila">
-              <span>Fecha límite de anticipo</span>
-              <strong>
-                {contratado
-                  ? "Anticipo cubierto"
-                  : vencido
-                    ? `Venció el ${fechaLimite}`
-                    : fechaLimite}
-              </strong>
-            </div>
+            {!cancelado && (
+              <div className="totales-fila">
+                <span>Fecha límite de anticipo</span>
+                <strong>
+                  {contratado
+                    ? "Anticipo cubierto"
+                    : vencido
+                      ? `Venció el ${fechaLimite}`
+                      : fechaLimite}
+                </strong>
+              </div>
+            )}
           </section>
         </div>
       </div>
@@ -370,6 +476,67 @@ export default function DetalleContrato() {
           onGuardado={pagoGuardado}
         />
       )}
+
+      {/* Confirmar la cancelación (HU-26) */}
+      <Modal
+        abierto={cancelando}
+        titulo="Cancelar contrato"
+        subtitulo={`Contrato ${k.folio} · ${empresa || nombreCompleto(c.cliente)}`}
+        onCerrar={cerrarCancelacion}
+        acciones={
+          <div className="confirmacion-botones">
+            <button
+              type="button"
+              className="btn btn-tertiary btn-grande"
+              disabled={guardando}
+              onClick={cerrarCancelacion}
+            >
+              Volver
+            </button>
+            <button
+              type="button"
+              className="btn btn-peligro btn-grande"
+              disabled={guardando}
+              onClick={confirmarCancelacion}
+            >
+              {guardando ? "Cancelando…" : "Cancelar contrato"}
+            </button>
+          </div>
+        }
+      >
+        <p className="cancelacion-calculo">
+          {textoAnticipacion(k.diasAnticipacion, k.devuelveAnticipo)}
+        </p>
+        <p className="confirmacion-punto confirmacion-advertencia">
+          <span className="material-symbols-rounded" aria-hidden="true">
+            warning
+          </span>
+          {k.renta
+            ? `La renta ${k.renta.folio} también se cancela y los equipos quedan libres. Este paso no se puede deshacer.`
+            : "Los equipos quedan libres para esas fechas. Este paso no se puede deshacer."}
+        </p>
+        <div className="cancelacion-motivo">
+          <label htmlFor="motivo-cancelacion">
+            Motivo <span>(obligatorio)</span>
+          </label>
+          <textarea
+            id="motivo-cancelacion"
+            rows={3}
+            maxLength={500}
+            value={motivo}
+            aria-invalid={errorMotivo ? true : undefined}
+            onChange={(e) => {
+              setMotivo(e.target.value);
+              setErrorMotivo("");
+            }}
+          />
+          {(errorMotivo || errorCancelar) && (
+            <p className="campo-error" role="alert">
+              {errorMotivo || errorCancelar}
+            </p>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

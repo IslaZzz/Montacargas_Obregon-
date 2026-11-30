@@ -22,6 +22,44 @@
   font-weight: 600;
 }
 
+/* Ventana «Cancelar contrato» (HU-26): el cálculo de la política y el motivo */
+.cancelacion-calculo {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--selection-gray);
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+.cancelacion-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cancelacion-motivo label {
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+.cancelacion-motivo label span {
+  font-weight: 400;
+  color: var(--text-foreground);
+}
+.cancelacion-motivo textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid var(--secondary-mint);
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+.cancelacion-motivo textarea[aria-invalid="true"] {
+  border-color: var(--warning-red-outline);
+}
+.cancelacion-motivo .campo-error {
+  margin: 0;
+  color: var(--warning-red-outline);
+}
+
 /* Nota debajo de los equipos */
 .contrato-nota {
   margin: 0;

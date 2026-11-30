@@ -44,4 +44,39 @@ class ContratoTest {
 
         assertEquals(EstadoContrato.APARTADO_VENCIDO, contrato.getEstado());
     }
+
+    // HU-26. La entrega de COT-0158 es el 12 de octubre
+    @Test
+    void conTresDiasOMasSeDevuelveElAnticipo() {
+        assertEquals(5, contrato.diasDeAnticipacion(LocalDate.of(2026, 10, 7)));
+        assertTrue(contrato.devuelveAnticipo(LocalDate.of(2026, 10, 7)));
+        assertTrue(contrato.devuelveAnticipo(LocalDate.of(2026, 10, 9))); // Exactamente 3 días
+    }
+
+    @Test
+    void conMenosDeTresDiasSePierde() {
+        assertEquals(2, contrato.diasDeAnticipacion(LocalDate.of(2026, 10, 10)));
+        assertFalse(contrato.devuelveAnticipo(LocalDate.of(2026, 10, 10)));
+        assertEquals(0, contrato.diasDeAnticipacion(LocalDate.of(2026, 10, 15))); // Ya pasó la entrega
+    }
+
+    @Test
+    void sinRentaSoloSeCancelaUnApartado() {
+        assertTrue(contrato.puedeCancelarse(null));
+
+        contrato.vencerApartado();
+        assertFalse(contrato.puedeCancelarse(null));
+    }
+
+    @Test
+    void cancelarGuardaElMotivoYLaFecha() {
+        LocalDateTime cuando = LocalDateTime.of(2026, 10, 9, 16, 0);
+
+        contrato.cancelar("El cliente pospuso la obra", cuando);
+
+        assertEquals(EstadoContrato.CANCELADO, contrato.getEstado());
+        assertEquals("El cliente pospuso la obra", contrato.getMotivoCancelacion());
+        assertEquals(cuando, contrato.getFechaHoraCancelacion());
+        assertFalse(contrato.puedeCancelarse(null));
+    }
 }
