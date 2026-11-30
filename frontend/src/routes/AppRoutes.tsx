@@ -11,6 +11,7 @@ import PrecioCotizacion from "../features/cotizaciones/precio/PrecioCotizacion";
 import CorregirCotizacion from "../features/cotizaciones/corregir/CorregirCotizacion";
 import PdfCotizacion from "../features/cotizaciones/PdfCotizacion";
 import DetalleContrato from "../features/contratos/DetalleContrato";
+import Contratos from "../features/contratos/Contratos";
 import PdfContrato from "../features/contratos/PdfContrato";
 import FilterTest from "../features/testComponentes/FilterTest";
 import StyleTest from "../features/testComponentes/StyleTest";
@@ -77,7 +78,8 @@ export default function AppRoutes() {
         <Route path="/cotizaciones/:id/precio" element={<PrecioCotizacion />} />
         <Route path="/cotizaciones/:id/corregir" element={<CorregirCotizacion />} />
 
-        {/* Contrato que se genera al aceptar la cotización (HU-23) */}
+        {/* Contratos y rentas (HU-34); el contrato se genera al aceptar la cotización (HU-23) */}
+        <Route path="/contratos" element={<Contratos />} />
         <Route path="/contratos/:id" element={<DetalleContrato />} />
         <Route path="/contratos/:id/pdf" element={<PdfContrato />} />
 
