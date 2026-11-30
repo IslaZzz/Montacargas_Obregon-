@@ -89,10 +89,6 @@
   font-size: 13px;
   color: var(--text-foreground);
 }
-.facturas-archivo a {
-  color: var(--secondary-mint);
-  font-weight: 600;
-}
 
 /* Los correos largos se parten donde haga falta */
 .facturas-correo {

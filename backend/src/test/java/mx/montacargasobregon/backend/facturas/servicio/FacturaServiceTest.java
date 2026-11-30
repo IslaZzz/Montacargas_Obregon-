@@ -5,12 +5,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -32,14 +30,12 @@ import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.comun.CorreoService;
 import mx.montacargasobregon.backend.comun.CorreoService.Adjunto;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
-import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.facturas.dto.FacturaResponse;
 import mx.montacargasobregon.backend.facturas.dto.FacturasResponse;
 import mx.montacargasobregon.backend.facturas.modelo.Factura;
 import mx.montacargasobregon.backend.facturas.repositorio.FacturaRepository;
-import mx.montacargasobregon.backend.facturas.servicio.FacturaService.ArchivoFactura;
 import mx.montacargasobregon.backend.facturas.servicio.FacturaService.ArchivoSubido;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.rentas.repositorio.RentaRepository;
@@ -68,12 +64,12 @@ class FacturaServiceTest {
         correo = mock(CorreoService.class);
         servicio = new FacturaService(facturas, contratos, rentas, correo);
 
-        contrato = contrato(EstadoContrato.CONTRATADO);
+        contrato = contrato();
         when(contratos.findById(CONTRATO_ID)).thenReturn(Optional.of(contrato));
     }
 
     // Contrato CON-0005 de Juan Pérez (Constructora Yaqui), con correo registrado
-    private Contrato contrato(EstadoContrato estado) {
+    private Contrato contrato() {
         Cliente cliente = mock(Cliente.class);
         when(cliente.getNombre()).thenReturn("Juan");
         when(cliente.getApellidoPaterno()).thenReturn("Pérez");
@@ -87,7 +83,6 @@ class FacturaServiceTest {
         Contrato k = mock(Contrato.class);
         when(k.getId()).thenReturn(CONTRATO_ID);
         when(k.getFolio()).thenReturn("CON-0005");
-        when(k.getEstado()).thenReturn(estado);
         when(k.getCotizacion()).thenReturn(cotizacion);
         return k;
     }
@@ -131,7 +126,6 @@ class FacturaServiceTest {
         assertEquals("CON-0005", respuesta.contratoFolio());
         assertEquals("Constructora Yaqui", respuesta.cliente());
         assertEquals("juan.perez@constructorayaqui.mx", respuesta.correoCliente());
-        assertTrue(respuesta.puedeAdjuntar());
     }
 
     @Test
@@ -198,33 +192,6 @@ class FacturaServiceTest {
     }
 
     @Test
-    void unApartadoVencidoNoAceptaFacturas() {
-        Contrato vencido = contrato(EstadoContrato.APARTADO_VENCIDO);
-        when(contratos.findById(6L)).thenReturn(Optional.of(vencido));
-
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> servicio.adjuntarAContrato(6L, PDF, XML, "juan.perez@constructorayaqui.mx"));
-
-        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        verificaQueNoSeGuardoNiSeEnvio();
-        assertFalse(servicio.deContrato(6L).puedeAdjuntar());
-    }
-
-    @Test
-    void unContratoCanceladoNoAceptaFacturas() {
-        Contrato cancelado = contrato(EstadoContrato.CANCELADO);
-        when(contratos.findById(7L)).thenReturn(Optional.of(cancelado));
-
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> servicio.adjuntarAContrato(7L, PDF, XML, "juan.perez@constructorayaqui.mx"));
-
-        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        assertEquals("Este contrato ya no acepta facturas.", error.getReason());
-        verificaQueNoSeGuardoNiSeEnvio();
-        assertFalse(servicio.deContrato(7L).puedeAdjuntar());
-    }
-
-    @Test
     void siElCorreoFallaElErrorLlegaIgual() {
         doThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No hubo conexión con el servicio de correo."))
                 .when(correo).enviar(anyString(), anyString(), anyString(), anyList());
@@ -260,21 +227,5 @@ class FacturaServiceTest {
                 () -> servicio.deRenta(8L));
 
         assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
-    }
-
-    @Test
-    void regresaElPdfYElXmlDeUnaFactura() {
-        Factura f = new Factura(contrato, "F-001.pdf", CONTENIDO_PDF, "F-001.xml", CONTENIDO_XML,
-                "juan.perez@constructorayaqui.mx", LocalDateTime.now());
-        when(facturas.findById(3L)).thenReturn(Optional.of(f));
-
-        ArchivoFactura pdf = servicio.archivo(3L, "pdf");
-        ArchivoFactura xml = servicio.archivo(3L, "xml");
-
-        assertEquals("application/pdf", pdf.tipo());
-        assertArrayEquals(CONTENIDO_PDF, pdf.contenido());
-        assertEquals("application/xml", xml.tipo());
-        assertEquals("F-001.xml", xml.nombre());
-        assertThrows(ResponseStatusException.class, () -> servicio.archivo(3L, "docx"));
     }
 }

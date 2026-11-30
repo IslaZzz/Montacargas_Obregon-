@@ -1,13 +1,8 @@
 package mx.montacargasobregon.backend.facturas.controlador;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
-import org.springframework.http.CacheControl;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,7 +12,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import mx.montacargasobregon.backend.facturas.dto.FacturasResponse;
 import mx.montacargasobregon.backend.facturas.servicio.FacturaService;
-import mx.montacargasobregon.backend.facturas.servicio.FacturaService.ArchivoFactura;
 import mx.montacargasobregon.backend.facturas.servicio.FacturaService.ArchivoSubido;
 
 /** Facturas de un contrato o de su renta (HU-25). */
@@ -61,21 +55,6 @@ public class FacturaController {
                                            @RequestParam(required = false) MultipartFile xml,
                                            @RequestParam(required = false) String para) throws IOException {
         return servicio.adjuntarARenta(rentaId, subido(pdf), subido(xml), para);
-    }
-
-    /** GET /api/facturas/3/pdf o /api/facturas/3/xml: el archivo para verlo; con ?descargar=true se descarga. */
-    @GetMapping("/api/facturas/{id}/{tipo}")
-    public ResponseEntity<byte[]> archivo(@PathVariable Long id, @PathVariable String tipo,
-                                          @RequestParam(defaultValue = "false") boolean descargar) {
-        ArchivoFactura archivo = servicio.archivo(id, tipo);
-        ContentDisposition disposicion = (descargar ? ContentDisposition.attachment() : ContentDisposition.inline())
-                .filename(archivo.nombre(), StandardCharsets.UTF_8)
-                .build();
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposicion.toString())
-                .cacheControl(CacheControl.noStore())
-                .contentType(MediaType.parseMediaType(archivo.tipo()))
-                .body(archivo.contenido());
     }
 
     private static ArchivoSubido subido(MultipartFile archivo) throws IOException {

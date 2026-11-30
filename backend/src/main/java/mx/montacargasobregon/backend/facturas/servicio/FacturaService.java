@@ -14,7 +14,6 @@ import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.comun.CorreoService;
 import mx.montacargasobregon.backend.comun.CorreoService.Adjunto;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
-import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.facturas.dto.FacturasResponse;
@@ -32,10 +31,6 @@ public class FacturaService {
 
     /** Un archivo que se subió: su nombre original y su contenido. */
     public record ArchivoSubido(String nombre, byte[] contenido) {
-    }
-
-    /** Un archivo de la factura para verlo o descargarlo. */
-    public record ArchivoFactura(String nombre, String tipo, byte[] contenido) {
     }
 
     /** Lo más que puede pesar cada archivo (igual que spring.servlet.multipart.max-file-size). */
@@ -78,27 +73,12 @@ public class FacturaService {
         return adjuntar(contratoDeRenta(rentaId), pdf, xml, para);
     }
 
-    /** El PDF o el XML de una factura; 404 si no existe. */
-    @Transactional(readOnly = true)
-    public ArchivoFactura archivo(Long facturaId, String tipo) {
-        Factura f = facturas.findById(facturaId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la factura."));
-        return switch (tipo) {
-            case "pdf" -> new ArchivoFactura(f.getNombrePdf(), "application/pdf", f.getPdf());
-            case "xml" -> new ArchivoFactura(f.getNombreXml(), "application/xml", f.getXml());
-            default -> throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe ese archivo.");
-        };
-    }
-
     /**
-     * Guarda la factura ligada al contrato y la envía al correo indicado (HU-25).
+     * Guarda la factura ligada al contrato y la envía al correo indicado (HU-25, criterio 4).
      * Primero se valida todo; se guarda y se envía en la misma transacción: si el correo falla (502 o 503),
      * la excepción deshace lo guardado.
      */
     private FacturasResponse adjuntar(Contrato contrato, ArchivoSubido pdf, ArchivoSubido xml, String para) {
-        if (contrato.getEstado() == EstadoContrato.APARTADO_VENCIDO || contrato.getEstado() == EstadoContrato.CANCELADO) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este contrato ya no acepta facturas.");
-        }
         validarArchivos(pdf, xml);
         String destino = validarCorreo(para);
 
@@ -196,11 +176,8 @@ public class FacturaService {
         String cliente = c.getEmpresa() != null && !c.getEmpresa().isBlank()
                 ? c.getEmpresa()
                 : (c.getNombre() + " " + c.getApellidoPaterno()).strip();
-        // Un Apartado vencido o un contrato Cancelado (HU-26) ya no aceptan facturas
-        boolean puedeAdjuntar = k.getEstado() != EstadoContrato.APARTADO_VENCIDO
-                && k.getEstado() != EstadoContrato.CANCELADO;
         return new FacturasResponse(k.getId(), k.getFolio(), cliente, c.getCorreo(),
-                puedeAdjuntar, facturas.resumenDeContrato(k.getId()));
+                facturas.resumenDeContrato(k.getId()));
     }
 
     private Contrato contrato(Long id) {
