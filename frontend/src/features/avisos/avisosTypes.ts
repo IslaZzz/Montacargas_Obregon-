@@ -32,13 +32,14 @@ export interface AvisoDescuento {
   leido: boolean;
 }
 
-// GET /api/avisos/operacion: lo que pasa en los traslados
+// GET /api/avisos/operacion: lo que pasa en los traslados y en los mantenimientos
 export type TipoAvisoOperacion =
   | "TRASLADO_INICIADO"
   | "ENTREGA_REGISTRADA"
   | "RECOLECCION_CONFIRMADA"
   | "EQUIPOS_RECIBIDOS"
   | "TAREA_REASIGNADA"
+  | "TAREA_NO_COMPLETADA"
   | "RENTA_CANCELADA"; // Comercial canceló el contrato (HU-26)
 
 export interface AvisoOperacion {

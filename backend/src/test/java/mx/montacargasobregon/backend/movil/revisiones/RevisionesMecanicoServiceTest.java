@@ -192,6 +192,39 @@ class RevisionesMecanicoServiceTest {
     }
 
     @Test
+    void elRegresoTraeLoQueSeAnotoAlSalir() {
+        // La salida ya terminó con las llantas en atención; el regreso es del mismo equipo en la misma renta
+        DefinicionCampo llantas = campo(new Categoria("Montacargas"), 12L, "Llantas", TipoCampo.INSPECCION, null,
+                List.of(), CapturaCampo.REVISION);
+        revision.registrarValores(List.of(
+                new ValorRevision(llantas, null, EstadoInspeccion.ATENCION, "Desgaste en llanta delantera")), null);
+        Revision regreso = new Revision(revision.getEquipoRenta(), TipoRevision.ENTRADA,
+                LocalDateTime.of(2026, 11, 30, 18, 0));
+        ReflectionTestUtils.setField(regreso, "id", 31L);
+        regreso.asignar(rafael);
+        when(repositorio.findById(31L)).thenReturn(Optional.of(regreso));
+        when(repositorio.findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(
+                any(), eq(TipoRevision.SALIDA), eq(EstadoRevision.COMPLETADA))).thenReturn(Optional.of(revision));
+
+        DetalleRevisionMecanicoResponse detalle = servicio.detalle(31L, actual);
+
+        assertEquals(1, detalle.valoresSalida().size());
+        assertEquals("Llantas", detalle.valoresSalida().get(0).nombre());
+        assertEquals(EstadoInspeccion.ATENCION, detalle.valoresSalida().get(0).estado());
+        assertEquals("Desgaste en llanta delantera", detalle.valoresSalida().get(0).detalle());
+    }
+
+    @Test
+    void laSalidaNoSeComparaConNada() {
+        when(repositorio.findById(30L)).thenReturn(Optional.of(revision));
+
+        DetalleRevisionMecanicoResponse detalle = servicio.detalle(30L, actual);
+
+        assertEquals(0, detalle.valoresSalida().size());
+        verify(repositorio, never()).findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(any(), any(), any());
+    }
+
+    @Test
     void noSePuedeAbrirLaRevisionDeOtroMecanico() {
         when(repositorio.findById(30L)).thenReturn(Optional.of(revision));
 

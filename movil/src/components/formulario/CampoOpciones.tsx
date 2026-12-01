@@ -18,16 +18,17 @@ interface Props<T extends string> {
   placeholderDetalle?: string;
   obligatorio?: boolean;
   error?: string;
+  referencia?: string;
 }
 
 /** Elegir una opción de una lista, con detalle opcional: Bien · Atención · Falla */
 export default function CampoOpciones<T extends string>(props: Props<T>) {
-  const { etiqueta, opciones, valor, onCambio, detalle = "", onDetalle, placeholderDetalle = "Describe lo que encontraste", obligatorio, error } = props;
+  const { etiqueta, opciones, valor, onCambio, detalle = "", onDetalle, placeholderDetalle = "Describe lo que encontraste", obligatorio, error, referencia } = props;
   const nombre = useId();
   const elegida = opciones.find((o) => o.valor === valor);
 
   return (
-    <Pregunta etiqueta={etiqueta} obligatorio={obligatorio} error={error}>
+    <Pregunta etiqueta={etiqueta} obligatorio={obligatorio} error={error} referencia={referencia}>
       <div className="opciones" role="radiogroup" aria-label={etiqueta}>
         {opciones.map((o) => (
           <label key={o.valor} className={`opcion opcion-${o.tono ?? "normal"}`}>

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.avisos.servicio.AvisoOperacionService;
 import mx.montacargasobregon.backend.mantenimientos.modelo.EstadoMantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.modelo.Mantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
@@ -32,11 +33,14 @@ public class MantenimientosMecanicoService {
 
     private final MantenimientoRepository repositorio;
     private final MantenimientoService mantenimientoServicio;
+    private final AvisoOperacionService avisos;
 
     public MantenimientosMecanicoService(MantenimientoRepository repositorio,
-                                         MantenimientoService mantenimientoServicio) {
+                                         MantenimientoService mantenimientoServicio,
+                                         AvisoOperacionService avisos) {
         this.repositorio = repositorio;
         this.mantenimientoServicio = mantenimientoServicio;
+        this.avisos = avisos;
     }
 
     /** Sus mantenimientos abiertos: nuevos (asignados) y en curso. */
@@ -83,7 +87,8 @@ public class MantenimientosMecanicoService {
         return detalleDe(m);
     }
 
-    /** No se pudo completar la tarea: queda pendiente con el aviso y el mantenimiento sigue abierto. */
+    /** No se pudo completar la tarea: queda pendiente con el mensaje, la oficina recibe el aviso
+     * y el mantenimiento sigue abierto. */
     @Transactional
     public DetalleMantenimientoMecanicoResponse reportarIncidencia(Long id, Long tareaId, PersonalActual personal,
                                                                    IncidenciaRequest datos) {
@@ -92,7 +97,9 @@ public class MantenimientosMecanicoService {
         if (tarea.atendida()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Esa tarea ya está atendida.");
         }
-        tarea.reportarIncidencia(datos.mensaje().trim());
+        String mensaje = datos.mensaje().trim();
+        tarea.reportarIncidencia(mensaje);
+        avisos.tareaNoCompletada(m, tarea, mensaje);
         return detalleDe(m);
     }
 

@@ -8,13 +8,14 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" |
   onCambio: (valor: string) => void;
   obligatorio?: boolean;
   error?: string;
+  referencia?: string;
 }
 
 /** Texto o número en una línea: "Horómetro (h)". Para decimales usa inputMode="decimal". */
-export default function CampoTexto({ etiqueta, valor, onCambio, obligatorio, error, ...resto }: Props) {
+export default function CampoTexto({ etiqueta, valor, onCambio, obligatorio, error, referencia, ...resto }: Props) {
   const id = useId();
   return (
-    <Pregunta etiqueta={etiqueta} obligatorio={obligatorio} error={error} idCampo={id}>
+    <Pregunta etiqueta={etiqueta} obligatorio={obligatorio} error={error} referencia={referencia} idCampo={id}>
       <input
         {...resto}
         id={id}
