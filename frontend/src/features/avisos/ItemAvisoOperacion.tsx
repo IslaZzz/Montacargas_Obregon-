@@ -7,6 +7,7 @@ const ICONO: Record<TipoAvisoOperacion, string> = {
   RECOLECCION_CONFIRMADA: "local_shipping",
   EQUIPOS_RECIBIDOS: "assignment",
   TAREA_REASIGNADA: "swap_horiz",
+  TAREA_NO_COMPLETADA: "build",
 };
 
 const HORA = new Intl.DateTimeFormat("es-MX", {
@@ -22,16 +23,19 @@ interface Props {
   onIr: () => void; // Lo marca como leído y cierra la lista
 }
 
-// Un aviso de los traslados: qué pasó, cuándo y a dónde ir
+// Un aviso de los traslados o de los mantenimientos: qué pasó, cuándo y a dónde ir
 export default function ItemAvisoOperacion({ aviso, onIr }: Props) {
   const nuevo = !aviso.leido;
-  // Los equipos recibidos esperan su revisión de entrada; lo demás se sigue en la renta
+  // Los equipos recibidos esperan su revisión de entrada; la tarea no completada se resuelve en
+  // Mantenimientos; lo demás se sigue en la renta
   const destino =
     aviso.tipo === "EQUIPOS_RECIBIDOS"
       ? { ruta: "/revisiones", texto: "Asignar revisión" }
-      : aviso.rentaId !== null
-        ? { ruta: `/rentas/${aviso.rentaId}`, texto: "Ver renta" }
-        : null;
+      : aviso.tipo === "TAREA_NO_COMPLETADA"
+        ? { ruta: "/mantenimientos", texto: "Ver mantenimientos" }
+        : aviso.rentaId !== null
+          ? { ruta: `/rentas/${aviso.rentaId}`, texto: "Ver renta" }
+          : null;
 
   return (
     <li className={`panel-aviso${nuevo ? " panel-aviso-nuevo" : ""}`}>

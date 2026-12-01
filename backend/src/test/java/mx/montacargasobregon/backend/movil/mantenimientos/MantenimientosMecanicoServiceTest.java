@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,6 +25,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.avisos.servicio.AvisoOperacionService;
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.equipos.modelo.CapturaCampo;
 import mx.montacargasobregon.backend.equipos.modelo.Categoria;
@@ -58,6 +60,9 @@ class MantenimientosMecanicoServiceTest {
     @Mock
     private MantenimientoService mantenimientoServicio;
 
+    @Mock
+    private AvisoOperacionService avisos;
+
     private MantenimientosMecanicoService servicio;
 
     private final Personal rafael = personal(1L, "MEC-10");
@@ -66,7 +71,7 @@ class MantenimientosMecanicoServiceTest {
 
     @BeforeEach
     void setUp() {
-        servicio = new MantenimientosMecanicoService(repositorio, mantenimientoServicio);
+        servicio = new MantenimientosMecanicoService(repositorio, mantenimientoServicio, avisos);
 
         // Una revisión de salida con una falla y una inspección en atención
         Categoria montacargas = new Categoria("Montacargas");
@@ -160,7 +165,7 @@ class MantenimientosMecanicoServiceTest {
     }
 
     @Test
-    void laIncidenciaDejaLaTareaPendienteConElAviso() {
+    void laIncidenciaDejaLaTareaPendienteYAvisaALaOficina() {
         when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
 
         servicio.reportarIncidencia(70L, 101L, actual, new IncidenciaRequest("No hay llanta en almacén"));
@@ -169,6 +174,19 @@ class MantenimientosMecanicoServiceTest {
         assertEquals(EstadoTarea.PENDIENTE, llanta.getEstado());
         assertEquals("No hay llanta en almacén", llanta.getIncidencia());
         assertEquals(EstadoMantenimiento.ASIGNADO, mantenimiento.getEstado());
+        verify(avisos).tareaNoCompletada(mantenimiento, llanta, "No hay llanta en almacén");
+    }
+
+    @Test
+    void unaTareaYaAtendidaNoSeReportaNiSeAvisa() {
+        when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
+        servicio.atender(70L, 101L, actual, new AtenderTareaRequest("Rotación de llantas", null, null, null));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.reportarIncidencia(70L, 101L, actual, new IncidenciaRequest("No hay llanta")));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(avisos, never()).tareaNoCompletada(any(), any(), any());
     }
 
     @Test

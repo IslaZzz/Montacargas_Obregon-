@@ -30,6 +30,9 @@ import mx.montacargasobregon.backend.avisos.modelo.TipoAvisoOperacion;
 import mx.montacargasobregon.backend.avisos.repositorio.AvisoOperacionRepository;
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
+import mx.montacargasobregon.backend.mantenimientos.modelo.Mantenimiento;
+import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
+import mx.montacargasobregon.backend.mantenimientos.modelo.TipoMantenimiento;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.personal.modelo.TipoPersonal;
 import mx.montacargasobregon.backend.rentas.RentaDePrueba;
@@ -120,6 +123,29 @@ class AvisoOperacionServiceTest {
         assertNull(aviso.getValue().getUsuario());
         assertEquals(TipoAvisoOperacion.TAREA_REASIGNADA, aviso.getValue().getTipo());
         assertEquals("La tarea TR-0087 se reasignó", aviso.getValue().getTitulo());
+    }
+
+    @Test
+    void laTareaNoCompletadaLeLlegaALaOficinaConElMensajeDelMecanico() {
+        when(usuarios.findAll()).thenReturn(List.of(daniela, patricia));
+        Personal mecanico = new Personal("MEC-10", "Rafael", "Amaya", null, TipoPersonal.MECANICO);
+        Mantenimiento mantenimiento = new Mantenimiento(new Equipo("MC-021", "SN-021", 2021, null),
+                TipoMantenimiento.PREVENTIVO, "Servicio de 500 horas", null, null);
+        mantenimiento.asignar(mecanico);
+        mantenimiento.iniciar();
+        TareaMantenimiento tarea = mantenimiento.getTareas().get(0);
+
+        servicio.tareaNoCompletada(mantenimiento, tarea, "No hay filtro en almacén");
+
+        verify(avisos).saveAll(guardados.capture());
+        List<AvisoOperacion> lista = guardados.getValue();
+        assertEquals(1, lista.size());
+        assertSame(daniela, lista.get(0).getUsuario());
+        assertEquals(TipoAvisoOperacion.TAREA_NO_COMPLETADA, lista.get(0).getTipo());
+        assertEquals("No se pudo completar una tarea: MC-021", lista.get(0).getTitulo());
+        assertTrue(lista.get(0).getDetalle().startsWith("Rafael Amaya no pudo completar"));
+        assertTrue(lista.get(0).getDetalle().endsWith("No hay filtro en almacén"));
+        assertNull(lista.get(0).getRenta());
     }
 
     @Test

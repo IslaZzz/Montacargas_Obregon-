@@ -2,6 +2,7 @@ package mx.montacargasobregon.backend.revisiones.repositorio;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import mx.montacargasobregon.backend.personal.dto.CargaPorMecanico;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.Revision;
+import mx.montacargasobregon.backend.revisiones.modelo.TipoRevision;
 
 public interface RevisionRepository extends JpaRepository<Revision, Long> {
 
@@ -53,4 +55,8 @@ public interface RevisionRepository extends JpaRepository<Revision, Long> {
 
     // Cuántas revisiones de un mecánico están en esos estados (para no darlo de baja con pendientes)
     long countByMecanicoIdAndEstadoIn(Long mecanicoId, Collection<EstadoRevision> estados);
+
+    // La última revisión de ese tipo y estado de un equipo en una renta: la salida con la que se compara el regreso
+    Optional<Revision> findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(Long equipoRentaId, TipoRevision tipo,
+                                                                                   EstadoRevision estado);
 }

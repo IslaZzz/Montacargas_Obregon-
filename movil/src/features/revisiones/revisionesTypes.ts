@@ -39,7 +39,7 @@ export interface ValorRevision {
   detalle: string | null;
 }
 
-// Equivale a DetalleRevisionMecanicoResponse
+// Equivale a DetalleRevisionMecanicoResponse. En un regreso, valoresSalida trae lo que se anotó al salir
 export interface DetalleRevision extends RevisionMecanico {
   modelo: string | null;
   especificaciones: Especificacion[];
@@ -48,6 +48,7 @@ export interface DetalleRevision extends RevisionMecanico {
   valores: ValorRevision[];
   resultado: ResultadoRevision | null;
   notas: string | null;
+  valoresSalida: ValorRevision[];
 }
 
 // Equivale a CapturaRevisionRequest
