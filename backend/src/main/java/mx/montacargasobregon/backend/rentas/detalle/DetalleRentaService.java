@@ -2,6 +2,7 @@ package mx.montacargasobregon.backend.rentas.detalle;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -9,13 +10,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.cobros.repositorio.CobroRepository;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.operacion.servicio.AvanceRentaService;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
+import mx.montacargasobregon.backend.rentas.detalle.DetalleRentaResponse.DanoReportado;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.rentas.repositorio.RentaRepository;
+import mx.montacargasobregon.backend.revisiones.modelo.EstadoInspeccion;
+import mx.montacargasobregon.backend.revisiones.modelo.Revision;
+import mx.montacargasobregon.backend.revisiones.modelo.ValorRevision;
+import mx.montacargasobregon.backend.revisiones.repositorio.RevisionRepository;
 import mx.montacargasobregon.backend.traslados.modelo.EstadoTraslado;
 import mx.montacargasobregon.backend.traslados.modelo.TipoTraslado;
 import mx.montacargasobregon.backend.traslados.modelo.Traslado;
@@ -29,24 +36,30 @@ public class DetalleRentaService {
     private final TrasladoRepository trasladoRepositorio;
     private final AvanceRentaService avanceRenta;
     private final ContratoRepository contratoRepositorio;
+    private final CobroRepository cobroRepositorio;
+    private final RevisionRepository revisionRepositorio;
 
     public DetalleRentaService(RentaRepository rentaRepositorio, TrasladoRepository trasladoRepositorio,
-                               AvanceRentaService avanceRenta, ContratoRepository contratoRepositorio) {
+            AvanceRentaService avanceRenta, ContratoRepository contratoRepositorio,
+            CobroRepository cobroRepositorio, RevisionRepository revisionRepositorio) {
         this.rentaRepositorio = rentaRepositorio;
         this.trasladoRepositorio = trasladoRepositorio;
         this.avanceRenta = avanceRenta;
         this.contratoRepositorio = contratoRepositorio;
+        this.cobroRepositorio = cobroRepositorio;
+        this.revisionRepositorio = revisionRepositorio;
     }
 
     @Transactional(readOnly = true)
     public DetalleRentaResponse obtener(Long id) {
         Renta renta = buscar(id);
-        return DetalleRentaResponse.de(renta, anticipoDe(renta), recoleccionDe(renta));
+        return respuesta(renta, recoleccionDe(renta));
     }
 
     /**
      * Confirma o cambia el horario de recolección de una renta en curso.
-     * La primera vez nace el traslado de recolección por asignar; después se le cambia el horario,
+     * La primera vez nace el traslado de recolección por asignar; después se le
+     * cambia el horario,
      * mientras no haya iniciado y sin empalmarse con otro traslado de su operador.
      */
     @Transactional
@@ -69,7 +82,7 @@ public class DetalleRentaService {
         Traslado traslado = recoleccionDe(renta);
         if (traslado == null) {
             avanceRenta.programarRecoleccion(renta, datos.desde(), datos.hasta());
-            return DetalleRentaResponse.de(renta, anticipoDe(renta), recoleccionDe(renta));
+            return respuesta(renta, recoleccionDe(renta));
         }
 
         if (traslado.isYaInicio()) {
@@ -80,7 +93,51 @@ public class DetalleRentaService {
 
         renta.confirmarRecoleccion(datos.desde(), datos.hasta());
         traslado.reprogramar(datos.desde(), datos.hasta());
-        return DetalleRentaResponse.de(renta, anticipoDe(renta), traslado);
+        return respuesta(renta, traslado);
+    }
+
+    private DetalleRentaResponse respuesta(Renta renta, Traslado recoleccion) {
+        return DetalleRentaResponse.de(
+                renta,
+                anticipoDe(renta),
+                recoleccion,
+                cobroRepositorio.existsByRentaId(renta.getId()),
+                danosReportadosDe(renta));
+    }
+
+    // Extrae daños de revisiones de entrada completadas (valores en FALLA/ATENCION
+    // o notas si no hay valores)
+    private List<DanoReportado> danosReportadosDe(Renta renta) {
+        List<Revision> revisiones = revisionRepositorio.buscarDanosEntradaPorRenta(renta);
+        if (revisiones == null || revisiones.isEmpty()) {
+            return List.of();
+        }
+        List<DanoReportado> danos = new ArrayList<>();
+        for (Revision rv : revisiones) {
+            var equipo = rv.getEquipoRenta().getEquipo();
+            String nombreEquipo = equipo.getModelo().getMarca() + " " + equipo.getModelo().getNombre();
+            List<ValorRevision> hallazgos = rv.getValores().stream()
+                    .filter(v -> v.getEstado() == EstadoInspeccion.FALLA || v.getEstado() == EstadoInspeccion.ATENCION)
+                    .toList();
+            if (!hallazgos.isEmpty()) {
+                for (ValorRevision v : hallazgos) {
+                    danos.add(new DanoReportado(
+                            equipo.getId(),
+                            equipo.getNumeroUnidad(),
+                            nombreEquipo,
+                            v.describir(),
+                            "REVISION_ENTRADA"));
+                }
+            } else if (rv.getNotas() != null && !rv.getNotas().isBlank()) {
+                danos.add(new DanoReportado(
+                        equipo.getId(),
+                        equipo.getNumeroUnidad(),
+                        nombreEquipo,
+                        rv.getNotas().strip(),
+                        "REVISION_ENTRADA"));
+            }
+        }
+        return danos;
     }
 
     private Renta buscar(Long id) {
@@ -88,7 +145,8 @@ public class DetalleRentaService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Renta no encontrada"));
     }
 
-    // El anticipo del contrato del que nació la renta (HU-24); null si nació antes de que hubiera contratos
+    // El anticipo del contrato del que nació la renta (HU-24); null si nació antes
+    // de que hubiera contratos
     private BigDecimal anticipoDe(Renta renta) {
         return contratoRepositorio.findByCotizacionId(renta.getCotizacion().getId())
                 .map(Contrato::getAnticipo)
@@ -98,11 +156,13 @@ public class DetalleRentaService {
     // El traslado de recolección vigente; null si todavía no hay
     private Traslado recoleccionDe(Renta renta) {
         return trasladoRepositorio
-                .findFirstByRentaAndTipoAndEstadoNotOrderByIdDesc(renta, TipoTraslado.RECOLECCION, EstadoTraslado.CANCELADO)
+                .findFirstByRentaAndTipoAndEstadoNotOrderByIdDesc(renta, TipoTraslado.RECOLECCION,
+                        EstadoTraslado.CANCELADO)
                 .orElse(null);
     }
 
-    // Si ya tiene operador, el nuevo horario no debe chocar con otro de sus traslados
+    // Si ya tiene operador, el nuevo horario no debe chocar con otro de sus
+    // traslados
     private void validarSinEmpalme(Traslado traslado, LocalDateTime desde, LocalDateTime hasta) {
         Personal operador = traslado.getResponsable();
         if (operador == null) {

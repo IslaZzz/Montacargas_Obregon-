@@ -39,6 +39,7 @@
 .detalle-renta-cliente {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   font:
     500 22px "Inter",

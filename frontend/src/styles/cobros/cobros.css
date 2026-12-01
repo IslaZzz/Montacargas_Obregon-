@@ -1,0 +1,297 @@
+/* Cobros por daños o reparaciones en rentas (HU17) */
+
+.cobros {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px 24px;
+  background: var(--off-white-background);
+  border: 2px solid var(--outline-reminder-yellow);
+  border-radius: 4px;
+  color: var(--primary-teal);
+}
+
+.cobros-con-registros {
+  border-color: var(--ok-green-outline);
+}
+
+.cobros-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cobros-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cobros-titulo h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+
+.cobros-icono {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--reminder-yellow);
+  color: var(--outline-reminder-yellow);
+  flex-shrink: 0;
+}
+
+.cobros-con-registros .cobros-icono {
+  background: var(--ok-green);
+  color: var(--ok-green-outline);
+}
+
+.cobros-texto,
+.cobros-error {
+  margin: 0;
+  font-size: 15px;
+}
+
+.cobros-error {
+  color: var(--warning-red-outline);
+  font-weight: 600;
+}
+
+.cobros-danos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cobros-dano-aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--reminder-yellow);
+  border: 1px solid var(--outline-reminder-yellow);
+  border-radius: 6px;
+  color: var(--primary-teal);
+  font-size: 14px;
+}
+
+.cobros-dano-aviso .material-symbols-rounded {
+  color: var(--outline-reminder-yellow);
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.cobros-boton-principal {
+  width: 100%;
+  gap: 8px;
+}
+
+.cobros-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cobros-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid rgba(15, 61, 76, 0.16);
+  border-radius: 6px;
+}
+
+.cobros-fila-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cobros-fila-info strong {
+  font-size: 16px;
+  color: var(--primary-teal);
+  overflow-wrap: anywhere;
+}
+
+.cobros-fila-info span {
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+.cobro-monto {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary-teal);
+  white-space: nowrap;
+}
+
+.cobros-otro {
+  align-self: flex-start;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 14px;
+}
+
+.cobros-nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+/* ===== Modal Registrar cobro ===== */
+.cobro-modal-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--beige-background);
+  border-radius: 8px;
+}
+
+.cobro-modal-icono {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--reminder-yellow);
+  color: var(--outline-reminder-yellow);
+  flex-shrink: 0;
+}
+
+.cobro-modal-encabezado-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cobro-modal-encabezado-texto strong {
+  font-size: 16px;
+  color: var(--primary-teal);
+}
+
+.cobro-modal-encabezado-texto span {
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+.cobro-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: min(520px, 80vw);
+}
+
+.cobro-modal-fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.cobro-monto-envoltura {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  background: var(--off-white-background);
+  border: 1.5px solid var(--primary-teal);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cobro-monto-envoltura:focus-within {
+  outline: 2px solid var(--secondary-mint);
+  outline-offset: 1px;
+}
+
+.cobro-monto-envoltura.con-error {
+  border-width: 2.5px;
+  border-color: var(--warning-red-outline);
+}
+
+.cobro-monto-prefijo {
+  padding: 0 12px 0 16px;
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--primary-teal);
+  user-select: none;
+}
+
+.cobro-monto-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 14px 16px 14px 0;
+  font: 400 18px "Inter", sans-serif;
+  color: var(--primary-teal);
+}
+
+.cobro-monto-input:focus {
+  outline: none;
+}
+
+.cobro-modal-nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-foreground);
+}
+
+/* Panel derecho: daños reportados */
+.detalle-renta-danos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detalle-renta-dano-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detalle-renta-dano-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--warning-red);
+  color: var(--warning-red-outline);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.detalle-renta-dano-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 700px) {
+  .cobros {
+    padding: 16px;
+  }
+
+  .cobro-modal-fila {
+    grid-template-columns: 1fr;
+  }
+
+  .cobros-fila {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

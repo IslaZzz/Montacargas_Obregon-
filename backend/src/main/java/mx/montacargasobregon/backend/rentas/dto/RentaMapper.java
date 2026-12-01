@@ -11,38 +11,41 @@ import mx.montacargasobregon.backend.rentas.modelo.*;
 public class RentaMapper {
 
     public RentaResponseDTO toResponse(Renta renta) {
+        return toResponse(renta, false);
+    }
+
+    public RentaResponseDTO toResponse(Renta renta, boolean tieneCobro) {
 
         Cliente cliente = renta.getCliente();
 
         ClienteRentaDTO clienteDTO = new ClienteRentaDTO(
-            cliente.getId(),
-            cliente.getNombre(),
-            cliente.getApellidoPaterno(),
-            cliente.getApellidoMaterno(),
-            cliente.getEmpresa()
-        );
+                cliente.getId(),
+                cliente.getNombre(),
+                cliente.getApellidoPaterno(),
+                cliente.getApellidoMaterno(),
+                cliente.getEmpresa());
 
         List<EquipoRentaDTO> equiposDTO = renta.getEquipos()
-            .stream()
-            .map(this::toEquipoDTO)
-            .toList();
+                .stream()
+                .map(this::toEquipoDTO)
+                .toList();
 
         return new RentaResponseDTO(
-            renta.getId(),
-            renta.getFolio(),
-            clienteDTO,
-            renta.getFechaInicio(),
-            renta.getFechaFin(),
-            renta.getEntregaDesde(),
-            renta.getEntregaHasta(),
-            renta.getRecoleccionDesde(),
-            renta.getRecoleccionHasta(),
-            renta.getDireccionObra(),
-            renta.getContactoObra(),
-            renta.getTelefonoContacto(),
-            renta.getEstado(),
-            equiposDTO
-        );
+                renta.getId(),
+                renta.getFolio(),
+                clienteDTO,
+                renta.getFechaInicio(),
+                renta.getFechaFin(),
+                renta.getEntregaDesde(),
+                renta.getEntregaHasta(),
+                renta.getRecoleccionDesde(),
+                renta.getRecoleccionHasta(),
+                renta.getDireccionObra(),
+                renta.getContactoObra(),
+                renta.getTelefonoContacto(),
+                renta.getEstado(),
+                equiposDTO,
+                tieneCobro);
     }
 
     private EquipoRentaDTO toEquipoDTO(EquipoRenta equipoRenta) {
@@ -50,11 +53,10 @@ public class RentaMapper {
         Equipo equipo = equipoRenta.getEquipo();
 
         return new EquipoRentaDTO(
-            equipoRenta.getId(),
-            equipo.getId(),
-            equipo.getNumeroUnidad(),
-            equipo.getNumeroSerie(),
-            equipoRenta.getFase()
-        );
+                equipoRenta.getId(),
+                equipo.getId(),
+                equipo.getNumeroUnidad(),
+                equipo.getNumeroSerie(),
+                equipoRenta.getFase());
     }
 }
