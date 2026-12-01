@@ -59,6 +59,9 @@ public class SeguridadConfig {
                         // Acceso por rol (HU-29): lo de estas rutas es solo para gerencia
                         .requestMatchers(SOLO_GERENCIA).hasRole(TipoUsuario.GERENTE.name())
                         .requestMatchers(HttpMethod.POST, ALTAS_DE_GERENCIA).hasRole(TipoUsuario.GERENTE.name())
+                        // Registro de cobros por daños (HU17): solo gerencia o auxiliar
+                        .requestMatchers(HttpMethod.POST, "/api/rentas/*/cobros")
+                                .hasAnyRole(TipoUsuario.GERENTE.name(), TipoUsuario.AUXILIAR.name())
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e

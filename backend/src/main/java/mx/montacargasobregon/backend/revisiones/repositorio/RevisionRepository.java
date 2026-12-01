@@ -57,4 +57,22 @@ public interface RevisionRepository extends JpaRepository<Revision, Long> {
 
     // Las revisiones de los equipos de una renta, para cancelarlas junto con ella (HU-26)
     List<Revision> findByEquipoRentaRenta(Renta renta);
+
+    // Revisiones de entrada completadas con daños o fallas reportadas para mostrar en el detalle de renta (HU17)
+    @Query("""
+        select distinct rv from Revision rv
+        join fetch rv.equipoRenta er
+        join fetch er.equipo e
+        join fetch e.modelo
+        left join fetch rv.valores
+        where er.renta = :renta
+          and rv.tipo = mx.montacargasobregon.backend.revisiones.modelo.TipoRevision.ENTRADA
+          and rv.estado = mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision.COMPLETADA
+          and rv.resultado in (
+              mx.montacargasobregon.backend.revisiones.modelo.ResultadoRevision.CON_OBSERVACIONES,
+              mx.montacargasobregon.backend.revisiones.modelo.ResultadoRevision.REQUIERE_MANTENIMIENTO
+          )
+        order by e.numeroUnidad, rv.id
+        """)
+    List<Revision> buscarDanosEntradaPorRenta(@Param("renta") Renta renta);
 }

@@ -28,6 +28,19 @@ export interface EquipoDeRenta {
   fase: FaseEquipoRenta;
 }
 
+export interface DanoReportado {
+  equipoId: number;
+  numeroUnidad: string;
+  equipo: string;
+  descripcion: string;
+  origen: string;
+}
+
+export interface CierreRenta {
+  fecha: string;
+  recibio: string | null;
+}
+
 export interface DetalleRenta {
   id: number;
   folio: string;
@@ -46,6 +59,9 @@ export interface DetalleRenta {
   anticipo: number | null; // 30% del contrato (HU-24); null en rentas que nacieron antes de los contratos
   trasladoRecoleccion: TrasladoRecoleccion | null; // Null mientras no se confirma
   equipos: EquipoDeRenta[];
+  tieneCobro: boolean;
+  danosReportados: DanoReportado[];
+  cierreRenta: CierreRenta | null;
 }
 
 // Equivale a HorarioRecoleccionRequest

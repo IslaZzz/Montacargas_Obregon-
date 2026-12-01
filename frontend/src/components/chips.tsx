@@ -45,6 +45,8 @@ export type ChipStatus =
   | 'apartado'
   | 'apartado-vencido'
   | 'contratado'
+  | 'cerrada'
+  | 'cobro-registrado'
   ;
 
 interface ChipProps {
@@ -58,6 +60,9 @@ const chipClasses: Record<ChipCategory, Partial<Record<ChipStatus, string>>> = {
   renta: {
     programado: 'chip-programado',
     'en-curso': 'chip-en-curso',
+    cerrada: 'chip-renta-cerrada',
+    'cobro-registrado': 'chip-cobro-registrado',
+    cancelado: 'chip-mantenimiento-cancelado',
   },
 
   equipo: {
@@ -160,6 +165,8 @@ const defaultLabels: Record<ChipStatus, string> = {
   apartado: 'Apartado',
   'apartado-vencido': 'Apartado vencido',
   contratado: 'Contratado',
+  cerrada: 'Cerrada',
+  'cobro-registrado': 'Cobro registrado',
 };
 
 // La clase de colores de un chip, para reutilizarla fuera de él (por ejemplo, el punto de un filtro)
