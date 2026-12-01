@@ -1,0 +1,94 @@
+/* Una categoría por línea en la columna «Equipos» */
+.celda-linea {
+  display: block;
+}
+
+/* Opciones con círculo: clientes, razones sociales y motivos */
+.solicitud-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.solicitud-opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--off-white-background);
+  border: 1.5px solid rgba(15, 61, 76, 0.2);
+  border-radius: 8px;
+  color: var(--primary-teal);
+  cursor: pointer;
+}
+.solicitud-opcion input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--primary-teal);
+}
+.solicitud-opcion > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.solicitud-opcion-elegida {
+  border-color: var(--secondary-mint);
+  border-width: 2px;
+}
+
+/* Por qué se sugiere un cliente */
+.solicitud-coincidencias {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.solicitud-coincidencia {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: #dfece9;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Pedido de la solicitud, en el paso de equipos de «Nueva cotización» */
+.nc-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--off-white-background);
+  border: 1px solid var(--secondary-mint);
+  border-radius: 8px;
+  color: var(--primary-teal);
+}
+.nc-pedido ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nc-pedido li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.nc-pedido-estado {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--selection-gray);
+  color: var(--text-foreground);
+  font-size: 14px;
+}
+.nc-pedido-completo {
+  background: #dfece9;
+  color: var(--secondary-mint);
+}

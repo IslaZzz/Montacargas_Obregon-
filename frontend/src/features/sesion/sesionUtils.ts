@@ -39,6 +39,7 @@ const pantallas: Record<string, string> = {
   equipos: "Equipos",
   disponibilidad: "Disponibilidad",
   cotizaciones: "Cotizaciones",
+  solicitudes: "Solicitudes",
   revisiones: "Revisiones",
   traslados: "Traslados",
   mantenimientos: "Mantenimientos",
