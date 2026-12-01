@@ -1,12 +1,13 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Campo from "../../components/CampoForm";
 import CamposCodigoPostal from "../../components/CamposCodigoPostal";
 import { registrarCliente } from "./clientesApi";
 import { ErrorApi } from "../../services/apiClient";
 import { useTitulo } from "../../hooks/useTitulo";
 import { Button } from "../../components/buttons";
+import type { DatosSolicitudParaCliente } from "../cotizaciones/solicitudes/solicitudesTypes";
 
 // Razón social en blanco
 const razonVacia = () => ({
@@ -40,15 +41,19 @@ const llaveDelCampo = (campo: string) => {
 export default function RegistrarCliente() {
   useTitulo("Registrar cliente");
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Si viene de una solicitud, sus datos ya están escritos y al guardar se regresa a ella
+  const solicitud = (location.state as { solicitud?: DatosSolicitudParaCliente } | null)?.solicitud;
 
   // Datos de contacto
   const [contacto, setContacto] = useState({
-    nombre: "",
+    nombre: solicitud?.nombre ?? "",
     apellidoPaterno: "",
     apellidoMaterno: "",
-    empresa: "",
-    telefono: "",
-    correo: "",
+    empresa: solicitud?.empresa ?? "",
+    telefono: soloDigitos(solicitud?.telefono ?? "", 10),
+    correo: solicitud?.correo ?? "",
   });
 
   // Razones sociales
@@ -162,6 +167,12 @@ export default function RegistrarCliente() {
         })),
       });
 
+      // Si venía de una solicitud, regresa a ella con este cliente ya elegido
+      if (solicitud) {
+        navigate(`/solicitudes/${solicitud.id}`, { state: { clienteRegistrado } });
+        return;
+      }
+
       // Va al detalle del cliente con el aviso de éxito
       navigate(`/clientes/${clienteRegistrado.id}`, { state: { recienGuardado: true } });
     } catch (err) {
@@ -192,8 +203,9 @@ export default function RegistrarCliente() {
         {/* Título */}
         <h1>Registrar cliente</h1>
         <p>
-          Llena los datos y presiona "Guardar cliente". Los campos marcados con
-          (obligatorio) no pueden quedar vacíos.
+          {solicitud
+            ? `Datos tomados de la solicitud ${solicitud.folio}. Completa el cliente y su razón social; al guardar regresas a la solicitud con este cliente elegido.`
+            : 'Llena los datos y presiona "Guardar cliente". Los campos marcados con (obligatorio) no pueden quedar vacíos.'}
         </p>
 
         {/* Aviso de error */}
@@ -390,16 +402,20 @@ export default function RegistrarCliente() {
 
       {/* Barra de acciones */}
       <div className="barra-acciones">
-        <p>Los datos se guardan solo al presionar "Guardar cliente".</p>
+        <p>
+          {solicitud
+            ? `Al guardar regresas a la solicitud ${solicitud.folio}.`
+            : 'Los datos se guardan solo al presionar "Guardar cliente".'}
+        </p>
         <Button
           type="button"
           variant="secondary"
-          onClick={() => navigate("/clientes")}
+          onClick={() => navigate(solicitud ? `/solicitudes/${solicitud.id}` : "/clientes")}
         >
           Cancelar
         </Button>
         <Button type="submit" variant="primary">
-          Guardar cliente
+          {solicitud ? "Guardar y volver a la solicitud" : "Guardar cliente"}
         </Button>
       </div>
     </form>
