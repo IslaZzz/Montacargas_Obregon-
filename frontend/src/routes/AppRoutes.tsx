@@ -45,6 +45,8 @@ import AutorizacionesLista from "../features/cotizaciones/autorizaciones/VerAuto
 import SolicitarCotizacion from "../features/cotizaciones/solicitudes/SolicitarCotizacion";
 import SolicitudRegistrada from "../features/cotizaciones/solicitudes/SolicitudRegistrada";
 import ConsultaTest from "../features/cotizaciones/solicitudes/ConsultaTest";
+import VerSolicitudes from "../features/cotizaciones/solicitudes/VerSolicitudes";
+import DetalleSolicitud from "../features/cotizaciones/solicitudes/DetalleSolicitud";
 
 export default function AppRoutes() {
   return (
@@ -76,6 +78,10 @@ export default function AppRoutes() {
         <Route path="/cotizaciones/:id/pdf" element={<PdfCotizacion />} />
         <Route path="/cotizaciones/:id/precio" element={<PrecioCotizacion />} />
         <Route path="/cotizaciones/:id/corregir" element={<CorregirCotizacion />} />
+
+        {/* Solicitudes de cotización que llegan de la página pública */}
+        <Route path="/solicitudes" element={<VerSolicitudes />} />
+        <Route path="/solicitudes/:id" element={<DetalleSolicitud />} />
 
         {/* Contrato que se genera al aceptar la cotización (HU-23) */}
         <Route path="/contratos/:id" element={<DetalleContrato />} />
