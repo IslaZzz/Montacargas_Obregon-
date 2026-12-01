@@ -26,9 +26,17 @@ public record ContratoResponse(
         BigDecimal pendiente,
         List<PagoResponse> pagos,
         RentaDeCotizacionResponse renta, // La que nació al cubrir el anticipo; null mientras no se cubre
-        CotizacionResponse cotizacion) {
+        CotizacionResponse cotizacion,
+        // Cancelación (HU-26). Los días y si se devuelve el anticipo son a hoy; en un contrato Cancelado,
+        // a la fecha en que se canceló
+        boolean puedeCancelarse,
+        long diasAnticipacion,
+        boolean devuelveAnticipo,
+        String motivoCancelacion,
+        LocalDateTime fechaCancelacion) {
 
-    public static ContratoResponse toContratoResponse(Contrato k, Renta renta) {
+    public static ContratoResponse toContratoResponse(Contrato k, Renta renta, LocalDate hoy) {
+        LocalDate referencia = k.getFechaHoraCancelacion() == null ? hoy : k.getFechaHoraCancelacion().toLocalDate();
         return new ContratoResponse(
                 k.getId(),
                 k.getFolio(),
@@ -41,6 +49,11 @@ public record ContratoResponse(
                 k.pendiente(),
                 k.getPagos().stream().map(PagoResponse::toPagoResponse).toList(),
                 renta == null ? null : RentaDeCotizacionResponse.toRentaDeCotizacionResponse(renta),
-                CotizacionResponse.toCotizacionResponse(k.getCotizacion()));
+                CotizacionResponse.toCotizacionResponse(k.getCotizacion()),
+                k.puedeCancelarse(renta),
+                k.diasDeAnticipacion(referencia),
+                k.devuelveAnticipo(referencia),
+                k.getMotivoCancelacion(),
+                k.getFechaHoraCancelacion());
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import mx.montacargasobregon.backend.personal.dto.CargaPorMecanico;
+import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.Revision;
 import mx.montacargasobregon.backend.revisiones.modelo.TipoRevision;
@@ -59,4 +60,7 @@ public interface RevisionRepository extends JpaRepository<Revision, Long> {
     // La última revisión de ese tipo y estado de un equipo en una renta: la salida con la que se compara el regreso
     Optional<Revision> findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(Long equipoRentaId, TipoRevision tipo,
                                                                                    EstadoRevision estado);
+
+    // Las revisiones de los equipos de una renta, para cancelarlas junto con ella (HU-26)
+    List<Revision> findByEquipoRentaRenta(Renta renta);
 }

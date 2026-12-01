@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
 import mx.montacargasobregon.backend.equipos.dto.DisponibilidadResponse;
 import mx.montacargasobregon.backend.equipos.dto.EquipoDisponibleResponse;
@@ -56,6 +57,7 @@ public class DisponibilidadService {
                 inicioMargen, finMargen));
         ocupados.addAll(repositorio.idsApartadosPorCotizaciones(
                 EstadoCotizacion.ACEPTADA,
+                EstadoContrato.CANCELADO,
                 inicioMargen.atStartOfDay(),
                 finMargen.plusDays(1).atStartOfDay()));
 

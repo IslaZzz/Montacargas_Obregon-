@@ -10,6 +10,7 @@ import CartaResponsiva from "../../cartas/CartaResponsiva";
 import type { Carta } from "../../cartas/cartasTypes";
 import { NOMBRE_ESTADO as NOMBRE_CARTA } from "../../cartas/cartasUtils";
 import { useCarta } from "../../cartas/useCarta";
+import BloqueFacturas from "../../facturas/BloqueFacturas";
 import { obtenerDetalleRenta } from "./detalleApi";
 import type { DetalleRenta as Detalle, EstadoRenta } from "./detalleTypes";
 import { cuandoEs, diaLargo, diasDeRenta, periodo } from "./detalleUtils";
@@ -35,6 +36,7 @@ function ChipRenta({ estado }: { estado: EstadoRenta }) {
  * Detalle de una renta (OHU-03): /rentas/:id.
  * Programada: arriba va la carta (OHU-04 y OHU-05). En curso: arriba va la recolección (OHU-12),
  * y si la carta está generada sin firmar, su bloque sigue abajo para registrar la firma.
+ * Abajo, las facturas del contrato de la renta (HU-25).
  */
 export default function DetalleRenta() {
   const { id } = useParams();
@@ -77,6 +79,13 @@ export default function DetalleRenta() {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
+
+  // Después de adjuntar y enviar una factura (HU-25, criterio 4)
+  function facturaEnviada(correo: string) {
+    setExito({ titulo: `Factura enviada a ${correo}`, texto: "" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   if (!detalle) {
     return (
       <div className="pagina">
@@ -86,12 +95,20 @@ export default function DetalleRenta() {
   }
 
   const programada = detalle.estado === "PROGRAMADA";
+  // Comercial canceló el contrato antes de la entrega (HU-26): no hay nada que entregar ni recoger
+  const cancelada = detalle.estado === "CANCELADA";
   const operador = detalle.trasladoRecoleccion?.responsable ?? null;
   const firmada = carta?.estado === "FIRMADA";
 
   // Programada: la carta mientras no se firme. En curso o después: la recolección
   let bloque;
-  if (programada && carta === null && !errorCarta) {
+  if (cancelada) {
+    bloque = (
+      <Aviso tipo="advertencia" titulo="Renta cancelada">
+        El cliente canceló el contrato antes de la entrega. Los equipos quedaron libres.
+      </Aviso>
+    );
+  } else if (programada && carta === null && !errorCarta) {
     bloque = <p>Cargando carta…</p>;
   } else if (programada && carta !== null && !firmada) {
     bloque = <CartaResponsiva carta={carta} onActualizada={cartaActualizada} />;
@@ -134,48 +151,57 @@ export default function DetalleRenta() {
           {mostrarCarta && <CartaResponsiva carta={carta} onActualizada={cartaActualizada} />}
 
           {/* Equipos, carta y fecha clave: solo informativos */}
-          <div className="detalle-renta-franja">
-            <div className="detalle-renta-dato">
-              <span className="material-symbols-rounded detalle-renta-icono" aria-hidden="true">forklift</span>
-              <span className="detalle-renta-dato-texto">
-                <small>Equipos</small>
-                <strong>
-                  {detalle.equipos.length} {detalle.equipos.length === 1 ? "equipo" : "equipos"}
-                </strong>
-              </span>
-            </div>
+          {!cancelada && (
+            <div className="detalle-renta-franja">
+              <div className="detalle-renta-dato">
+                <span className="material-symbols-rounded detalle-renta-icono" aria-hidden="true">forklift</span>
+                <span className="detalle-renta-dato-texto">
+                  <small>Equipos</small>
+                  <strong>
+                    {detalle.equipos.length} {detalle.equipos.length === 1 ? "equipo" : "equipos"}
+                  </strong>
+                </span>
+              </div>
 
-            <div className="detalle-renta-dato">
-              <span
-                className={"material-symbols-rounded detalle-renta-icono" + (firmada ? " detalle-renta-icono-ok" : "")}
-                aria-hidden="true"
-              >
-                {firmada ? "check" : "description"}
-              </span>
-              <span className="detalle-renta-dato-texto">
-                <small>Carta responsiva</small>
-                <strong className={firmada ? "detalle-renta-ok" : undefined}>
-                  {carta ? NOMBRE_CARTA[carta.estado] : "–"}
-                </strong>
-              </span>
-            </div>
+              <div className="detalle-renta-dato">
+                <span
+                  className={"material-symbols-rounded detalle-renta-icono" + (firmada ? " detalle-renta-icono-ok" : "")}
+                  aria-hidden="true"
+                >
+                  {firmada ? "check" : "description"}
+                </span>
+                <span className="detalle-renta-dato-texto">
+                  <small>Carta responsiva</small>
+                  <strong className={firmada ? "detalle-renta-ok" : undefined}>
+                    {carta ? NOMBRE_CARTA[carta.estado] : "–"}
+                  </strong>
+                </span>
+              </div>
 
-            <div className="detalle-renta-dato">
-              <span className="material-symbols-rounded detalle-renta-icono" aria-hidden="true">
-                {programada ? "local_shipping" : "event"}
-              </span>
-              <span className="detalle-renta-dato-texto">
-                <small>{programada ? "Entrega" : "Fin de renta"}</small>
-                <strong>
-                  {programada
-                    ? detalle.entregaDesde
-                      ? cuandoEs(detalle.entregaDesde)
-                      : "Sin horario"
-                    : cuandoEs(detalle.fechaFin)}
-                </strong>
-              </span>
+              <div className="detalle-renta-dato">
+                <span className="material-symbols-rounded detalle-renta-icono" aria-hidden="true">
+                  {programada ? "local_shipping" : "event"}
+                </span>
+                <span className="detalle-renta-dato-texto">
+                  <small>{programada ? "Entrega" : "Fin de renta"}</small>
+                  <strong>
+                    {programada
+                      ? detalle.entregaDesde
+                        ? cuandoEs(detalle.entregaDesde)
+                        : "Sin horario"
+                      : cuandoEs(detalle.fechaFin)}
+                  </strong>
+                </span>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Facturas del contrato de esta renta (HU-25). Si la renta no tiene contrato, no se muestra */}
+          <BloqueFacturas
+            ruta={`/rentas/${id}`}
+            onAbrir={() => setExito(null)}
+            onEnviada={facturaEnviada}
+          />
         </div>
       </div>
 
@@ -190,7 +216,7 @@ export default function DetalleRenta() {
           <span>{formatoTelefono(detalle.telefono)}</span>
         </div>
         <div className="detalle-renta-panel-dato">
-          <small>{programada ? "Domicilio" : "Domicilio de recolección"}</small>
+          <small>{programada || cancelada ? "Domicilio" : "Domicilio de recolección"}</small>
           <strong>{detalle.direccion}</strong>
         </div>
         <div className="detalle-renta-panel-dato">
@@ -205,7 +231,7 @@ export default function DetalleRenta() {
             <span>Anticipo 30%: {formatoMoneda(detalle.anticipo)}</span>
           )}
         </div>
-        {programada ? (
+        {cancelada ? null : programada ? (
           <div className="detalle-renta-panel-dato">
             <small>Entrega</small>
             {detalle.entregaDesde && detalle.entregaHasta ? (

@@ -10,19 +10,9 @@ import {
 } from "./cotizacionesApi";
 import type { Cotizacion } from "./cotizacionesTypes";
 import { motivoSinPdf } from "./cotizacionesUtils";
+import { descargarArchivo } from "./envioWhatsApp";
 import "../../styles/cotizaciones/cotizaciones.css";
 import "../../styles/cotizaciones/pdf-cotizacion.css";
-
-// Descarga un archivo que ya se tiene en memoria
-function descargarArchivo(archivo: File) {
-  const url = URL.createObjectURL(archivo);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = archivo.name;
-  enlace.click();
-  // Se libera después: si se libera de inmediato, algunos navegadores cancelan la descarga
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export default function PdfCotizacion() {
   const { id } = useParams();

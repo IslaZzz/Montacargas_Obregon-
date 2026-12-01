@@ -1,7 +1,7 @@
 import type { Cotizacion, RentaDeCotizacion } from "../cotizaciones/cotizacionesTypes";
 
 // Equivale a EstadoContrato del backend. Contratado llega con el anticipo (HU-24) y Cancelado con HU-26
-export type EstadoContrato = "APARTADO" | "APARTADO_VENCIDO" | "CONTRATADO";
+export type EstadoContrato = "APARTADO" | "APARTADO_VENCIDO" | "CONTRATADO" | "CANCELADO";
 
 // Equivale a TipoPago del backend
 export type TipoPago = "ANTICIPO" | "PAGO";
@@ -37,4 +37,10 @@ export interface Contrato {
   pagos: Pago[];
   renta: RentaDeCotizacion | null; // Nace al cubrir el anticipo (HU-24)
   cotizacion: Cotizacion;
+  // Cancelación (HU-26). Los días y si se devuelve el anticipo son a hoy; en un Cancelado, a la fecha en que se canceló
+  puedeCancelarse: boolean;
+  diasAnticipacion: number;
+  devuelveAnticipo: boolean;
+  motivoCancelacion: string | null;
+  fechaCancelacion: string | null;
 }

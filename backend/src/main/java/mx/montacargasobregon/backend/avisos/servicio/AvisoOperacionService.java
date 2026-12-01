@@ -24,9 +24,9 @@ import mx.montacargasobregon.backend.usuarios.Usuario;
 import mx.montacargasobregon.backend.usuarios.repositorio.UsuarioRepository;
 
 /**
- * Avisos de la operación. La oficina (cada auxiliar activo) se entera de cómo van los traslados
- * y de las tareas de mantenimiento que el mecánico no pudo completar. El operador se entera cuando le quitan
- * una tarea. Cada destinatario marca los suyos como leídos.
+ * Avisos de la operación. La oficina (cada auxiliar activo) se entera de cómo van los traslados,
+ * de las tareas de mantenimiento que el mecánico no pudo completar y de las rentas canceladas.
+ * El operador se entera cuando le quitan o le cancelan una tarea. Cada destinatario marca los suyos como leídos.
  */
 @Service
 public class AvisoOperacionService {
@@ -93,6 +93,27 @@ public class AvisoOperacionService {
         avisarOficina(TipoAvisoOperacion.TAREA_NO_COMPLETADA, renta,
                 "No se pudo completar una tarea: " + mantenimiento.getEquipo().getNumeroUnidad(),
                 detalle.length() <= 300 ? detalle : detalle.substring(0, 297) + "...");
+    }
+
+    // ---- cancelación (la llama comercial) ----
+
+    /**
+     * HU-26: el cliente canceló antes de la entrega. La oficina ya no la prepara y el operador que tenía
+     * asignado un traslado se entera de que salió de su lista.
+     */
+    @Transactional
+    public void rentaCancelada(Renta renta, List<Traslado> cancelados) {
+        int total = renta.getEquipos().size();
+        avisarOficina(TipoAvisoOperacion.RENTA_CANCELADA, renta, "Renta cancelada: " + renta.getFolio(),
+                "El cliente canceló: ya no se " + (total == 1 ? "entrega 1 equipo" : "entregan " + total + " equipos")
+                        + ". Renta " + renta.getFolio() + ", " + cliente(renta.getCliente()) + ".");
+
+        cancelados.stream()
+                .filter(t -> t.getResponsable() != null)
+                .forEach(t -> avisos.save(AvisoOperacion.paraPersonal(t.getResponsable(),
+                        TipoAvisoOperacion.RENTA_CANCELADA, "La tarea " + t.getFolio() + " se canceló",
+                        "Ya no está en tu lista. Renta " + renta.getFolio() + ", " + cliente(renta.getCliente()) + ".",
+                        renta, LocalDateTime.now())));
     }
 
     // ---- oficina ----

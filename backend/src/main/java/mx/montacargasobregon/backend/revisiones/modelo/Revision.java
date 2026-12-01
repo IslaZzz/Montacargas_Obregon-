@@ -114,6 +114,13 @@ public class Revision {
         }
     }
 
+    /** La renta se canceló antes de la entrega (HU-26): una revisión sin terminar ya no se hace. */
+    public void cancelar() {
+        if (estado != EstadoRevision.COMPLETADA) {
+            estado = EstadoRevision.CANCELADA;
+        }
+    }
+
     /** El resultado se registra cuando la revisión ya tiene mecánico y no ha terminado. */
     public boolean puedeRegistrarResultado() {
         return estado == EstadoRevision.ASIGNADO || estado == EstadoRevision.EN_PROCESO;

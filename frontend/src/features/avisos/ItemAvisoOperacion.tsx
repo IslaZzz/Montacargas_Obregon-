@@ -8,6 +8,7 @@ const ICONO: Record<TipoAvisoOperacion, string> = {
   EQUIPOS_RECIBIDOS: "assignment",
   TAREA_REASIGNADA: "swap_horiz",
   TAREA_NO_COMPLETADA: "build",
+  RENTA_CANCELADA: "block",
 };
 
 const HORA = new Intl.DateTimeFormat("es-MX", {

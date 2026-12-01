@@ -100,6 +100,17 @@ Si tu base ya existía, haz esto una sola vez:
 
 - **API:** `POST /api/contratos/{id}/pagos` con `{ monto, fecha, tipo, nota }` responde el contrato con `total`, `pagado`, `pendiente`, `pagos` y `renta`. 400 si el monto no es mayor a cero, 409 si supera lo pendiente o el contrato ya no acepta pagos.
 
+## Cancelar contrato (HU-26)
+
+El detalle del contrato muestra «Cancelar contrato» si está «Apartado» o si su renta está «Programada». Pide el motivo y dice si se devuelve el anticipo: con 3 días o más antes de la entrega, completo; con menos, se pierde.
+
+- El contrato pasa a «Cancelado» (`CANCELADO`) y guarda motivo y fecha; no se borra. Sus equipos vuelven a salir disponibles.
+- Si ya tiene renta, quedan cancelados la renta, sus equipos, las revisiones sin terminar y los traslados que no han salido, y Operativo y el operador asignado reciben un aviso. Si la entrega ya va en camino, no se puede cancelar.
+- Un contrato «Contratado» (HU-24) se cancela mientras su renta siga «Programada». Ya cancelado no acepta pagos y «Pendiente» queda en $0.00; los pagos registrados se conservan. La devolución del anticipo se hace fuera del sistema.
+- No pide correr scripts: al arrancar, el backend agrega las columnas y los valores nuevos.
+
+**API:** `POST /api/contratos/{id}/cancelacion` con `{ "motivo": "..." }`; responde 400 sin motivo y 409 si ya no se puede cancelar.
+
 ## Modelos de equipo (HU-36)
 
 Cada categoría puede pedir campos de especificación (`DefinicionCampo`) y cada modelo guarda su valor (`ValorEspecificacion`). Por ahora solo Montacargas los pide: capacidad de carga, altura del mástil y tipo de energía. Se cargan con `datos-iniciales.sql`.

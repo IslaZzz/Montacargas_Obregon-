@@ -39,7 +39,8 @@ export type TipoAvisoOperacion =
   | "RECOLECCION_CONFIRMADA"
   | "EQUIPOS_RECIBIDOS"
   | "TAREA_REASIGNADA"
-  | "TAREA_NO_COMPLETADA";
+  | "TAREA_NO_COMPLETADA"
+  | "RENTA_CANCELADA"; // Comercial canceló el contrato (HU-26)
 
 export interface AvisoOperacion {
   id: number;

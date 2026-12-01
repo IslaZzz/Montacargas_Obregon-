@@ -19,6 +19,13 @@ export type TipoDescuento = "NINGUNO" | "PORCENTAJE" | "MONTO";
 // Equivale a ResultadoAutorizacion del backend
 export type ResultadoAutorizacion = "PENDIENTE" | "AUTORIZADA" | "RECHAZADA";
 
+// Lo que se captura en «Enviar por correo» (HU-19)
+export type EnvioCorreoRequest = {
+  para: string;
+  asunto: string;
+  mensaje: string;
+};
+
 // Equivale a CotizacionResumenResponse (una fila de la lista)
 export interface CotizacionResumen {
   id: number;
