@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -26,10 +27,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.clientes.modelo.Cliente;
+import mx.montacargasobregon.backend.clientes.repositorio.ClienteRepository;
+import mx.montacargasobregon.backend.comun.DatosContactoSitio;
+import mx.montacargasobregon.backend.comun.DatosDireccion;
 import mx.montacargasobregon.backend.comun.dto.DatosDireccionRequest;
 import mx.montacargasobregon.backend.cotizaciones.dto.CrearSolicitudRequest;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoSolicitud;
+import mx.montacargasobregon.backend.cotizaciones.modelo.MotivoDescarte;
 import mx.montacargasobregon.backend.cotizaciones.modelo.SolicitudCotizacion;
 import mx.montacargasobregon.backend.cotizaciones.repositorio.SolicitudCotizacionRepository;
 import mx.montacargasobregon.backend.equipos.dto.DisponibilidadResponse;
@@ -44,6 +50,7 @@ class SolicitudCotizacionServiceTest {
     @Mock SolicitudCotizacionRepository repositorio;
     @Mock CategoriaRepository categorias;
     @Mock DisponibilidadService disponibilidad;
+    @Mock ClienteRepository clientes;
 
     @InjectMocks SolicitudCotizacionService servicio;
 
@@ -89,6 +96,8 @@ class SolicitudCotizacionServiceTest {
     private ResponseStatusException falla(CrearSolicitudRequest peticion) {
         return assertThrows(ResponseStatusException.class, () -> servicio.crear(peticion));
     }
+
+    // Enviar la solicitud
 
     @Test
     void creaLaSolicitudNuevaConSuFolio() {
@@ -228,5 +237,156 @@ class SolicitudCotizacionServiceTest {
 
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(error.getReason()).isEqualTo("La recolección debe ser después de la entrega");
+    }
+
+    // Ver, convertir y descartar las solicitudes
+
+    // SOL-0003 de la Figma: Laura Méndez, de Refaccionaria del Norte, pide 2 montacargas
+    private SolicitudCotizacion solicitudRecibida(Long id) {
+        SolicitudCotizacion s = new SolicitudCotizacion("SOL-%04d".formatted(id), "Laura Méndez Ríos",
+                "Refaccionaria del Norte S.A. de C.V.", "6871458820", "compras@refaccionaria.mx",
+                new DatosDireccion("Morelos", "245", "Centro", "Guasave", "Sinaloa", "81000"),
+                entrega, recoleccion);
+        ReflectionTestUtils.setField(s, "id", id);
+        s.agregarEquipo(montacargas, 2);
+        return s;
+    }
+
+    private Cotizacion cotizacionCreada() {
+        Cliente cliente = new Cliente("Laura", "Méndez", "Ríos", "Refaccionaria del Norte S.A. de C.V.",
+                "6871458820", "compras@refaccionaria.mx", LocalDate.of(2026, 10, 1));
+        return new Cotizacion("COT-0001", cliente, null, entrega, recoleccion,
+                new DatosDireccion("Morelos", "245", "Centro", "Guasave", "Sinaloa", "81000"),
+                new DatosContactoSitio("Laura Méndez Ríos", "6871458820"),
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
+    @Test
+    void sinFiltroListaTodasLasSolicitudes() {
+        List<SolicitudCotizacion> todas = List.of(solicitudRecibida(3L), solicitudRecibida(2L));
+        when(repositorio.findAllByOrderByIdDesc()).thenReturn(todas);
+
+        assertThat(servicio.listar(null)).isSameAs(todas);
+    }
+
+    @Test
+    void conEstadoListaSoloEsasSolicitudes() {
+        List<SolicitudCotizacion> nuevas = List.of(solicitudRecibida(3L));
+        when(repositorio.findByEstadoOrderByIdDesc(EstadoSolicitud.NUEVA)).thenReturn(nuevas);
+
+        assertThat(servicio.listar(EstadoSolicitud.NUEVA)).isSameAs(nuevas);
+    }
+
+    @Test
+    void elContadorSoloCuentaLasNuevas() {
+        when(repositorio.countByEstado(EstadoSolicitud.NUEVA)).thenReturn(4L);
+
+        assertThat(servicio.totalNuevas()).isEqualTo(4L);
+    }
+
+    @Test
+    void unaSolicitudQueNoExisteResponde404() {
+        when(repositorio.findById(99L)).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> servicio.obtener(99L));
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void unaSolicitudNuevaSePuedeTrabajar() {
+        SolicitudCotizacion nueva = solicitudRecibida(1L);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(nueva));
+
+        assertThat(servicio.obtenerNueva(1L)).isSameAs(nueva);
+    }
+
+    @Test
+    void descartarGuardaElMotivoYPasaADescartada() {
+        SolicitudCotizacion nueva = solicitudRecibida(1L);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(nueva));
+
+        SolicitudCotizacion descartada = servicio.descartar(1L, MotivoDescarte.PRECIO);
+
+        assertThat(descartada.getEstado()).isEqualTo(EstadoSolicitud.DESCARTADA);
+        assertThat(descartada.getMotivoDescarte()).isEqualTo(MotivoDescarte.PRECIO);
+    }
+
+    @Test
+    void unaSolicitudConvertidaNoSePuedeDescartar() {
+        SolicitudCotizacion convertida = solicitudRecibida(1L);
+        convertida.convertir(cotizacionCreada());
+        when(repositorio.findById(1L)).thenReturn(Optional.of(convertida));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.descartar(1L, MotivoDescarte.OTRO));
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(convertida.getEstado()).isEqualTo(EstadoSolicitud.CONVERTIDA);
+        assertThat(convertida.getMotivoDescarte()).isNull();
+    }
+
+    @Test
+    void unaSolicitudDescartadaNoSePuedeDescartarDeNuevo() {
+        SolicitudCotizacion descartada = solicitudRecibida(1L);
+        descartada.descartar(MotivoDescarte.DUPLICADA);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(descartada));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.descartar(1L, MotivoDescarte.PRECIO));
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(descartada.getMotivoDescarte()).isEqualTo(MotivoDescarte.DUPLICADA);
+    }
+
+    @Test
+    void convertirGuardaLaCotizacionYPasaAConvertida() {
+        SolicitudCotizacion nueva = solicitudRecibida(1L);
+        Cotizacion cotizacion = cotizacionCreada();
+        when(repositorio.findById(1L)).thenReturn(Optional.of(nueva));
+
+        servicio.convertir(1L, cotizacion);
+
+        assertThat(nueva.getEstado()).isEqualTo(EstadoSolicitud.CONVERTIDA);
+        assertThat(nueva.getCotizacion()).isSameAs(cotizacion);
+    }
+
+    @Test
+    void unaSolicitudDescartadaNoSePuedeConvertir() {
+        SolicitudCotizacion descartada = solicitudRecibida(1L);
+        descartada.descartar(MotivoDescarte.SIN_EQUIPO);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(descartada));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.convertir(1L, cotizacionCreada()));
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(descartada.getEstado()).isEqualTo(EstadoSolicitud.DESCARTADA);
+        assertThat(descartada.getCotizacion()).isNull();
+    }
+
+    @Test
+    void unaSolicitudYaConvertidaNoSePuedeConvertirDeNuevo() {
+        SolicitudCotizacion convertida = solicitudRecibida(1L);
+        Cotizacion primera = cotizacionCreada();
+        convertida.convertir(primera);
+        when(repositorio.findById(1L)).thenReturn(Optional.of(convertida));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.convertir(1L, cotizacionCreada()));
+
+        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(convertida.getCotizacion()).isSameAs(primera);
+    }
+
+    @Test
+    void losCandidatosSeBuscanPorCorreoTelefonoYEmpresa() {
+        SolicitudCotizacion nueva = solicitudRecibida(1L);
+        Cliente existente = new Cliente("Laura", "Méndez", "Ríos", "Refaccionaria del Norte S.A. de C.V.",
+                "6871458820", "compras@refaccionaria.mx", LocalDate.of(2026, 10, 1));
+        when(clientes.candidatos("compras@refaccionaria.mx", "6871458820", "Refaccionaria del Norte S.A. de C.V."))
+                .thenReturn(List.of(existente));
+
+        assertThat(servicio.candidatos(nueva)).containsExactly(existente);
     }
 }
