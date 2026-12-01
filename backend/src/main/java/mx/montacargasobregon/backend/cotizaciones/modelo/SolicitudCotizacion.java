@@ -70,6 +70,15 @@ public class SolicitudCotizacion {
     @OneToMany(mappedBy = "solicitud", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
     private List<EquipoSolicitudCotizacion> equipos = new ArrayList<>();
 
+     @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_descarte", length = 20)
+    private MotivoDescarte motivoDescarte;
+
+    // La cotización que salió de esta solicitud; queda vacía mientras la solicitud no se convierta
+    @OneToOne
+    @JoinColumn(name = "cotizacion_id")
+    private Cotizacion cotizacion;
+
     /** Toda solicitud nueva entra con estado «Nueva». Los equipos se agregan con agregarEquipo. */
     public SolicitudCotizacion(String folio, String nombre, String empresa, String telefono, String correo,
                                DatosDireccion direccionEntrega,
@@ -88,5 +97,15 @@ public class SolicitudCotizacion {
 
     public void agregarEquipo(Categoria categoria, int cantidad) {
         this.equipos.add(new EquipoSolicitudCotizacion(this, categoria, cantidad));
+    }
+
+    public void convertir(Cotizacion cotizacion) {
+        this.cotizacion = cotizacion;
+        this.estado = EstadoSolicitud.CONVERTIDA;
+    }
+
+    public void descartar(MotivoDescarte motivo) {
+        this.motivoDescarte = motivo;
+        this.estado = EstadoSolicitud.DESCARTADA;
     }
 }
