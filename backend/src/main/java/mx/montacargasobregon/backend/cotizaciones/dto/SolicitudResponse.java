@@ -16,7 +16,10 @@ public record SolicitudResponse(
         Direccion direccionEntrega,
         List<Equipo> equipos,
         LocalDateTime fechaHoraEntrega,
-        LocalDateTime fechaHoraRecoleccion) {
+        LocalDateTime fechaHoraRecoleccion,
+        String motivoDescarte,
+        Long cotizacionId,
+        String cotizacionFolio) {
 
     public record Equipo(Long categoriaId, String categoria, int cantidad) {
     }
@@ -32,8 +35,12 @@ public record SolicitudResponse(
         var d = s.getDireccionEntrega();
         Direccion direccion = new Direccion(d.getCalle(), d.getNumero(), d.getColonia(), d.getCiudad(),
                 d.getEstado(), d.getCodigoPostal());
+        var cotizacion = s.getCotizacion();
         return new SolicitudResponse(s.getId(), s.getFolio(), s.getEstado().name(), s.getNombre(),
                 s.getEmpresa(), s.getTelefono(), s.getCorreo(), direccion, equipos,
-                s.getFechaHoraEntrega(), s.getFechaHoraRecoleccion());
+                s.getFechaHoraEntrega(), s.getFechaHoraRecoleccion(),
+                s.getMotivoDescarte() == null ? null : s.getMotivoDescarte().name(),
+                cotizacion == null ? null : cotizacion.getId(),
+                cotizacion == null ? null : cotizacion.getFolio());
     }
 }
