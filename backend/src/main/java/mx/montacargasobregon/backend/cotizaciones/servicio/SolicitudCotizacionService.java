@@ -9,10 +9,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.clientes.modelo.Cliente;
+import mx.montacargasobregon.backend.clientes.repositorio.ClienteRepository;
 import mx.montacargasobregon.backend.comun.DatosDireccion;
 import mx.montacargasobregon.backend.comun.dto.DatosDireccionRequest;
 import mx.montacargasobregon.backend.cotizaciones.dto.CrearSolicitudRequest;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
+import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoSolicitud;
+import mx.montacargasobregon.backend.cotizaciones.modelo.MotivoDescarte;
 import mx.montacargasobregon.backend.cotizaciones.modelo.SolicitudCotizacion;
 import mx.montacargasobregon.backend.cotizaciones.repositorio.SolicitudCotizacionRepository;
 import mx.montacargasobregon.backend.equipos.modelo.Categoria;
@@ -25,13 +29,16 @@ public class SolicitudCotizacionService {
     private final SolicitudCotizacionRepository repositorio;
     private final CategoriaRepository categorias;
     private final DisponibilidadService disponibilidad;
+    private final ClienteRepository clientes;
 
     public SolicitudCotizacionService(SolicitudCotizacionRepository repositorio,
                                       CategoriaRepository categorias,
-                                      DisponibilidadService disponibilidad) {
+                                      DisponibilidadService disponibilidad,
+                                      ClienteRepository clientes) {
         this.repositorio = repositorio;
         this.categorias = categorias;
         this.disponibilidad = disponibilidad;
+        this.clientes = clientes;
     }
 
     @Transactional
@@ -61,6 +68,53 @@ public class SolicitudCotizacionService {
             solicitud.agregarEquipo(categoria, linea.cantidad());
         }
         return repositorio.save(solicitud);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SolicitudCotizacion> listar(EstadoSolicitud estado) {
+        return estado == null
+                ? repositorio.findAllByOrderByIdDesc()
+                : repositorio.findByEstadoOrderByIdDesc(estado);
+    }
+
+    @Transactional(readOnly = true)
+    public long totalNuevas() {
+        return repositorio.countByEstado(EstadoSolicitud.NUEVA);
+    }
+
+    @Transactional(readOnly = true)
+    public SolicitudCotizacion obtener(Long id) {
+        return repositorio.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Solicitud no encontrada"));
+    }
+
+    /** Solo una solicitud Nueva se puede convertir o descartar; si no, responde 409. */
+    @Transactional(readOnly = true)
+    public SolicitudCotizacion obtenerNueva(Long id) {
+        SolicitudCotizacion solicitud = obtener(id);
+        if (solicitud.getEstado() != EstadoSolicitud.NUEVA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La solicitud ya fue convertida o descartada");
+        }
+        return solicitud;
+    }
+
+    /** Clientes registrados que coinciden por correo, teléfono o empresa. Nunca se enlaza uno solo. */
+    @Transactional(readOnly = true)
+    public List<Cliente> candidatos(SolicitudCotizacion solicitud) {
+        return clientes.candidatos(solicitud.getCorreo(), solicitud.getTelefono(), solicitud.getEmpresa());
+    }
+
+    /** Se llama al guardar la cotización creada desde la solicitud. */
+    @Transactional
+    public void convertir(Long id, Cotizacion cotizacion) {
+        obtenerNueva(id).convertir(cotizacion); // Dentro de la transacción, JPA guarda el cambio solo
+    }
+
+    @Transactional
+    public SolicitudCotizacion descartar(Long id, MotivoDescarte motivo) {
+        SolicitudCotizacion solicitud = obtenerNueva(id);
+        solicitud.descartar(motivo);
+        return solicitud;
     }
 
     // Sin espacios de más
