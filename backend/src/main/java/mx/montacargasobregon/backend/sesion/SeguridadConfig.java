@@ -59,6 +59,8 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sesion").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/sesion").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/solicitudes").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publico/categorias", "/api/publico/disponibilidad")
+                                .permitAll()
                         // Acceso por rol (HU-29): lo de estas rutas es solo para gerencia
                         .requestMatchers(SOLO_GERENCIA).hasRole(TipoUsuario.GERENTE.name())
                         .requestMatchers(HttpMethod.POST, ALTAS_DE_GERENCIA).hasRole(TipoUsuario.GERENTE.name())

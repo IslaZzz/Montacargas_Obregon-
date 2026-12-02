@@ -49,7 +49,7 @@ import AutorizacionesLista from "../features/cotizaciones/autorizaciones/VerAuto
 
 import SolicitarCotizacion from "../features/cotizaciones/solicitudes/SolicitarCotizacion";
 import SolicitudRegistrada from "../features/cotizaciones/solicitudes/SolicitudRegistrada";
-import ConsultaTest from "../features/cotizaciones/solicitudes/ConsultaTest";
+import ConsultarDisponibilidadCliente from "../features/cotizaciones/solicitudes/ConsultarDisponibilidadCliente";
 import VerSolicitudes from "../features/cotizaciones/solicitudes/VerSolicitudes";
 import DetalleSolicitud from "../features/cotizaciones/solicitudes/DetalleSolicitud";
 
@@ -173,7 +173,7 @@ export default function AppRoutes() {
           {/* Solicitud de cotización */}
           <Route path="/solicitud" element={<SolicitarCotizacion />} />
           <Route path="/solicitud/registrada" element={<SolicitudRegistrada />}/>
-          <Route path="/consulta" element={<ConsultaTest />} />
+          <Route path="/consulta" element={<ConsultarDisponibilidadCliente />} />
         </Route>
     </Routes>
   );
