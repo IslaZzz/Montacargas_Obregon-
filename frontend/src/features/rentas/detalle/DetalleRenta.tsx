@@ -21,7 +21,7 @@ import "../../../styles/clientes/registrar-cliente.css";
 import "../../../styles/cartas/carta-responsiva.css";
 import "../../../styles/rentas/detalle-renta.css";
 
-function ChipRenta({ estado }: { estado: EstadoRenta }) {
+export function ChipRenta({ estado }: { estado: EstadoRenta }) {
   switch (estado) {
     case "PROGRAMADA":
       return <Chip category="renta" status="programado">Programada</Chip>;
@@ -166,7 +166,12 @@ export default function DetalleRenta() {
           {/* Equipos, carta y fecha clave: solo informativos */}
           {!cancelada && (
             <div className="detalle-renta-franja">
-              <div className="detalle-renta-dato">
+              {/* Abre la pantalla Equipos de la renta */}
+              <button
+                type="button"
+                className="detalle-renta-dato detalle-renta-dato-enlace"
+                onClick={() => navigate(`/rentas/${id}/equipos`)}
+              >
                 <span className="material-symbols-rounded detalle-renta-icono" aria-hidden="true">forklift</span>
                 <span className="detalle-renta-dato-texto">
                   <small>Equipos</small>
@@ -174,7 +179,8 @@ export default function DetalleRenta() {
                     {detalle.equipos.length} {detalle.equipos.length === 1 ? "equipo" : "equipos"}
                   </strong>
                 </span>
-              </div>
+                <span className="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+              </button>
 
               <div className="detalle-renta-dato">
                 <span

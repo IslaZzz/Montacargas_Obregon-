@@ -140,6 +140,7 @@ class DetalleRentaServiceTest {
                                 detalle.equipos().stream().map(DetalleRentaResponse.EquipoDeRenta::numeroUnidad)
                                                 .toList());
                 assertEquals("Toyota 8FGU25", detalle.equipos().get(0).equipo());
+                assertEquals("SN-030", detalle.equipos().get(0).numeroSerie());
                 assertEquals("TR-0091", detalle.trasladoRecoleccion().folio());
                 assertEquals("Luis Valenzuela", detalle.trasladoRecoleccion().responsable());
         }

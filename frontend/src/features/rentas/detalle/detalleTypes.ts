@@ -26,6 +26,7 @@ export interface EquipoDeRenta {
   equipo: string; // "Toyota 8FGU25"
   categoria: string;
   fase: FaseEquipoRenta;
+  numeroSerie: string;
 }
 
 export interface DanoReportado {
