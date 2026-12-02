@@ -95,7 +95,8 @@ export const direccionObra = (b: BorradorCotizacion): DatosDireccionRequest => (
   codigoPostal: b.codigoPostalObra,
 });
 
-// Los datos de la solicitud, ya cargados en la cotización
+// Los datos de la solicitud, ya cargados en la cotización.
+// El contacto de la obra no se carga: la solicitud no lo trae y lo pregunta el auxiliar
 export const borradorDesdeSolicitud = (s: SolicitudDetalle): Partial<BorradorCotizacion> => ({
   solicitudId: s.id,
   pedido: { folio: s.folio, equipos: s.equipos.map((e) => ({ categoria: e.categoria, cantidad: e.cantidad })) },
@@ -109,6 +110,4 @@ export const borradorDesdeSolicitud = (s: SolicitudDetalle): Partial<BorradorCot
   ciudadObra: s.direccionEntrega.ciudad,
   estadoObra: s.direccionEntrega.estado,
   codigoPostalObra: s.direccionEntrega.codigoPostal,
-  contactoObra: s.nombre,
-  telefonoContacto: s.telefono,
 });
