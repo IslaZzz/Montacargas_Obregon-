@@ -18,7 +18,8 @@ import mx.montacargasobregon.backend.cotizaciones.modelo.SolicitudCotizacion;
 /** Por qué se sugiere un cliente para una solicitud. */
 class ClienteCandidatoResponseTest {
 
-    private static final SolicitudCotizacion SOLICITUD = new SolicitudCotizacion("SOL-0003", "Laura Méndez Ríos",
+    private static final SolicitudCotizacion SOLICITUD = new SolicitudCotizacion("SOL-0003",
+            "Laura", "Méndez", "Ríos",
             "Refaccionaria del Norte S.A. de C.V.", "6871458820", "compras@refaccionaria.mx",
             new DatosDireccion("Morelos", "245", "Centro", "Guasave", "Sinaloa", "81000"),
             LocalDateTime.of(2026, 12, 10, 9, 0), LocalDateTime.of(2026, 12, 12, 17, 0));
