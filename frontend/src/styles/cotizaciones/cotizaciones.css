@@ -352,6 +352,10 @@
   font-weight: 600;
   color: var(--outline-reminder-yellow);
 }
+/* Ya lo apartó otro contrato al pagar su anticipo (SCRUM-113) */
+.equipo-cotizado .equipo-aviso.equipo-bloqueado {
+  color: var(--warning-red-outline);
+}
 /* .equipo-cotizado span le pondría la letra Inter al ícono */
 .equipo-cotizado .equipo-aviso .material-symbols-rounded {
   font-family: "Material Symbols Rounded";

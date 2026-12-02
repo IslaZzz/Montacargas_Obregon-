@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../../components/buttons";
 import { formatoFechaHora } from "../../../utils/formato";
 import { textoDias } from "../cotizacionesUtils";
-import { listarEquiposOperativos } from "./nuevaCotizacionApi";
+import { listarEquiposEnRenta, listarEquiposOperativos } from "./nuevaCotizacionApi";
 import type { BorradorCotizacion, EquipoCatalogo, PedidoSolicitud } from "./nuevaCotizacionTypes";
 import { aCentavos, calcularDias, calcularTotales, enPesos, fechaHoraIso, importeCentavos } from "./calculo";
 import "../../../styles/cotizaciones/solicitudes-bandeja.css";
@@ -14,25 +14,27 @@ interface Props {
 
 const TODAS = "Todas";
 
-function useEquiposOperativos() {
+function useEquiposOperativos(desde: string, hasta: string) {
   const [equipos, setEquipos] = useState<EquipoCatalogo[]>([]);
+  const [enRenta, setEnRenta] = useState<Set<number>>(new Set());
   const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
 
   useEffect(() => {
     let vigente = true;
-    listarEquiposOperativos()
-      .then((lista) => {
+    Promise.all([listarEquiposOperativos(), listarEquiposEnRenta(desde, hasta)])
+      .then(([lista, ocupados]) => {
         if (!vigente) return;
         setEquipos(lista);
+        setEnRenta(new Set(ocupados));
         setEstado("listo");
       })
       .catch(() => vigente && setEstado("error"));
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [desde, hasta]);
 
-  return { equipos, estado };
+  return { equipos, enRenta, estado };
 }
 
 const tarifaPorDia = (e: EquipoCatalogo) => enPesos(aCentavos(e.modelo.tarifaDia));
@@ -61,14 +63,15 @@ function PedidoDeLaSolicitud({ pedido, elegidos }: { pedido: PedidoSolicitud; el
 }
 
 export default function PasoEquipos({ borrador, cambiar }: Props) {
-  const { equipos, estado } = useEquiposOperativos();
+  const { equipos, enRenta, estado } = useEquiposOperativos(borrador.fechaEntrega, borrador.fechaRecoleccion);
   const [categoria, setCategoria] = useState(TODAS);
   const pedido = borrador.pedido;
 
+  const libres = useMemo(() => equipos.filter((e) => !enRenta.has(e.id)), [equipos, enRenta]);
   // Con solicitud, solo se ofrecen las categorías que pidió el cliente
   const ofrecidos = useMemo(
-    () => (pedido ? equipos.filter((e) => pedido.equipos.some((p) => p.categoria === e.modelo.categoria)) : equipos),
-    [equipos, pedido],
+    () => (pedido ? libres.filter((e) => pedido.equipos.some((p) => p.categoria === e.modelo.categoria)) : libres),
+    [libres, pedido],
   );
   const categorias = useMemo(() => [TODAS, ...new Set(ofrecidos.map((e) => e.modelo.categoria))], [ofrecidos]);
   const visibles = categoria === TODAS ? ofrecidos : ofrecidos.filter((e) => e.modelo.categoria === categoria);
@@ -133,6 +136,12 @@ export default function PasoEquipos({ borrador, cambiar }: Props) {
             <div>
               <strong>{e.numeroUnidad} · {e.modelo.nombre}</strong>
               <span>{textoDias(dias)} × {tarifaPorDia(e)} = {enPesos(importes[i])}</span>
+              {enRenta.has(e.id) && (
+                <span className="equipo-aviso equipo-bloqueado">
+                  <span className="material-symbols-rounded" aria-hidden="true">lock</span>
+                  Bloqueado: ya lo apartó otro contrato en estas fechas
+                </span>
+              )}
             </div>
             <Button type="button" variant="tertiary" onClick={() => quitar(e.id)}
               aria-label={`Quitar ${e.numeroUnidad}`}>

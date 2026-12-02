@@ -249,6 +249,9 @@ FROM cotizaciones WHERE folio = 'COT-0002';
 -- Total $1,740.00 y anticipo $522.00: para registrar sus pagos (HU-24), por ejemplo $174 y luego $348.
 -- COT-0003, COT-0005 y COT-0006 también llevan MC-07 en fechas que se empalman y muestran
 -- «Este equipo está en otra cotización aceptada».
+-- Al cubrir el anticipo nace su renta y MC-07 queda apartado (SCRUM-113): en esas tres sale bloqueado,
+-- COT-0003 ya no se puede aceptar y ya no aparece disponible en esas fechas. GR-02 de COT-0005 no se bloquea.
+-- Para ver el contrato que ya no se puede pagar: acepta COT-0003 antes de pagar este anticipo.
 INSERT INTO direcciones_obra (calle, numero, colonia, ciudad, estado, codigo_postal)
 VALUES ('Carretera Internacional', 'km 4.5', 'Parque Industrial', 'Cd. Obregón', 'Sonora', '85065');
 INSERT INTO cotizaciones (folio, cliente_id, razon_social_id, fecha_entrega, fecha_recoleccion, direccion_obra_id, contacto_obra,

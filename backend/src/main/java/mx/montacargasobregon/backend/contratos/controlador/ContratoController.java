@@ -93,6 +93,6 @@ public class ContratoController {
     // El detalle lleva la renta del contrato y la política de cancelación con la fecha de hoy en Sonora
     private ContratoResponse respuesta(Contrato contrato) {
         return ContratoResponse.toContratoResponse(contrato, servicio.renta(contrato).orElse(null),
-                LocalDate.now(Cotizacion.ZONA_HORARIA));
+                LocalDate.now(Cotizacion.ZONA_HORARIA), servicio.equiposBloqueados(contrato.getCotizacion()));
     }
 }

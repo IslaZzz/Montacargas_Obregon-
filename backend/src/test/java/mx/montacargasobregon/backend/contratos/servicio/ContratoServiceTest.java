@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.contratos.servicio;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -9,6 +10,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.contratos.ContratoDePrueba;
@@ -30,13 +34,22 @@ import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.rentas.servicio.RentaDeCotizacionService;
 
-/** HU-23: generar el contrato, vencer el apartado y avisar en otras cotizaciones. HU-34: lista de contratos. */
+/**
+ * HU-23: generar el contrato, vencer el apartado y avisar en otras cotizaciones. HU-34: lista de contratos.
+ * SCRUM-113: bloquear en otras cotizaciones los equipos que ya apartó un contrato con anticipo.
+ */
 @ExtendWith(MockitoExtension.class)
 class ContratoServiceTest {
+
+    // COT-0158 lleva MC-07 (id 7) y PT-05 (id 5) del 12 al 16 de octubre
+    private static final List<Long> SUS_EQUIPOS = List.of(7L, 5L);
+    private static final LocalDate ENTREGA = LocalDate.of(2026, 10, 12);
+    private static final LocalDate RECOLECCION = LocalDate.of(2026, 10, 16);
 
     @Mock
     private ContratoRepository repositorio;
@@ -44,12 +57,15 @@ class ContratoServiceTest {
     @Mock
     private RentaDeCotizacionService rentas;
 
+    @Mock
+    private DisponibilidadService disponibilidad;
+
     private ContratoService servicio;
     private Cotizacion cotizacion;
 
     @BeforeEach
     void setUp() {
-        servicio = new ContratoService(repositorio, rentas);
+        servicio = new ContratoService(repositorio, rentas, disponibilidad);
         cotizacion = ContratoDePrueba.cotizacion();
     }
 
@@ -114,6 +130,50 @@ class ContratoServiceTest {
 
         assertTrue(servicio.equiposEnOtraCotizacionAceptada(cotizacion).isEmpty());
         verifyNoInteractions(repositorio);
+    }
+
+    // Otro contrato pagó su anticipo: su renta tiene MC-07 en esas fechas. PT-05 no se repite y no se bloquea
+    @Test
+    void bloqueaLosEquiposQueYaApartoOtroContrato() {
+        cotizacion.cambiarEstado(EstadoCotizacion.ENVIADA, LocalDateTime.of(2026, 10, 5, 10, 0));
+        when(disponibilidad.enRenta(SUS_EQUIPOS, ENTREGA, RECOLECCION)).thenReturn(Set.of(7L));
+
+        assertEquals(Set.of(7L), servicio.equiposBloqueados(cotizacion));
+    }
+
+    // Aceptada pero sin anticipo: si otro contrato paga primero, se queda sin esos equipos
+    @Test
+    void unContratoEnApartadoTambienSeBloquea() {
+        cotizacion.cambiarEstado(EstadoCotizacion.ACEPTADA, LocalDateTime.of(2026, 10, 9, 11, 30));
+        Contrato apartado = new Contrato("CON-0087", cotizacion, LocalDateTime.of(2026, 10, 9, 11, 30));
+        when(repositorio.findByCotizacionId(158L)).thenReturn(Optional.of(apartado));
+        when(disponibilidad.enRenta(SUS_EQUIPOS, ENTREGA, RECOLECCION)).thenReturn(Set.of(5L));
+
+        assertEquals(Set.of(5L), servicio.equiposBloqueados(cotizacion));
+    }
+
+    // Con el anticipo pagado, la renta que tiene esos equipos es la suya
+    @Test
+    void unContratoContratadoNoSeBloqueaConSuPropiaRenta() {
+        cotizacion.cambiarEstado(EstadoCotizacion.ACEPTADA, LocalDateTime.of(2026, 10, 9, 11, 30));
+        Contrato contratado = new Contrato("CON-0087", cotizacion, LocalDateTime.of(2026, 10, 9, 11, 30));
+        contratado.contratar();
+        when(repositorio.findByCotizacionId(158L)).thenReturn(Optional.of(contratado));
+
+        assertTrue(servicio.equiposBloqueados(cotizacion).isEmpty());
+        verifyNoInteractions(disponibilidad);
+    }
+
+    @Test
+    void conEquiposBloqueadosRespondeConflictoYDiceCuales() {
+        when(disponibilidad.enRenta(SUS_EQUIPOS, ENTREGA, RECOLECCION)).thenReturn(Set.of(7L));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> servicio.revisarEquiposLibres(cotizacion, "Este contrato ya no se puede pagar."));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Otro contrato ya apartó en esas fechas: MC-07. Este contrato ya no se puede pagar.",
+                error.getReason());
     }
 
     // ===== HU-34: lista «Contratos y rentas» =====
