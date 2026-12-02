@@ -111,6 +111,7 @@ export default function AdjuntarFacturaModal({ ruta, facturas, onCerrar, onEnvia
   return (
     <Modal
       abierto
+      className="modal-factura"
       titulo="Adjuntar factura"
       subtitulo={`Contrato ${facturas.contratoFolio} · ${facturas.cliente}`}
       onCerrar={cerrar}

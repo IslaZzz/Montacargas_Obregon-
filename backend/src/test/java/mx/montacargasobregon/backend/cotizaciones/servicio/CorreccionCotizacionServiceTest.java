@@ -69,6 +69,8 @@ class CorreccionCotizacionServiceTest {
     private EquipoService equipoService;
     @Mock
     private UsuarioRepository usuarios;
+    @Mock
+    private SolicitudCotizacionService solicitudes;
 
     private CorreccionCotizacionService servicio;
     private Cotizacion cotizacion;
@@ -79,7 +81,7 @@ class CorreccionCotizacionServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new CorreccionCotizacionService(cotizaciones,
-                new CrearCotizacionService(repositorio, clienteService, equipoService), usuarios);
+                new CrearCotizacionService(repositorio, clienteService, equipoService, solicitudes), usuarios);
 
         auxiliar = new Usuario("AUX-01", "Daniela", "Félix", "Moreno", CORREO_AUXILIAR, "hash", TipoUsuario.AUXILIAR);
         gerente = new Usuario("GER-01", "Patricia", "Romero", "Soto", "patricia.romero@montacargasobregon.mx",

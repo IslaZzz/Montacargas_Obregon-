@@ -4,12 +4,14 @@ import Avatar from "../../../components/Avatar";
 import Aviso from "../../../components/Aviso";
 import Chip from "../../../components/chips";
 import { useTitulo } from "../../../hooks/useTitulo";
-import { formatoHora } from "../../../utils/fechas";
+import { formatoDiaCorto, formatoHora } from "../../../utils/fechas";
 import { formatoMoneda, formatoTelefono } from "../../../utils/formato";
 import CartaResponsiva from "../../cartas/CartaResponsiva";
 import type { Carta } from "../../cartas/cartasTypes";
 import { NOMBRE_ESTADO as NOMBRE_CARTA } from "../../cartas/cartasUtils";
 import { useCarta } from "../../cartas/useCarta";
+import BloqueCobros from "../../cobros/BloqueCobros";
+import type { Cobro } from "../../cobros/cobrosTypes";
 import BloqueFacturas from "../../facturas/BloqueFacturas";
 import { obtenerDetalleRenta } from "./detalleApi";
 import type { DetalleRenta as Detalle, EstadoRenta } from "./detalleTypes";
@@ -26,7 +28,7 @@ function ChipRenta({ estado }: { estado: EstadoRenta }) {
     case "EN_CURSO":
       return <Chip category="renta" status="en-curso">En curso</Chip>;
     case "CERRADA":
-      return <Chip category="traslado" status="ok">Cerrada</Chip>;
+      return <Chip category="renta" status="cerrada">Cerrada</Chip>;
     case "CANCELADA":
       return <Chip category="mantenimiento" status="cancelado">Cancelada</Chip>;
   }
@@ -86,6 +88,16 @@ export default function DetalleRenta() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // Después de registrar un cobro por daño o reparación (HU17)
+  function cobroRegistrado(cobro: Cobro) {
+    setDetalle((prev) => (prev ? { ...prev, tieneCobro: true } : prev));
+    setExito({
+      titulo: "Cobro registrado",
+      texto: `Se guardó en la renta ${detalle?.folio ?? ""} y en el equipo ${cobro.numeroUnidad}.`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   if (!detalle) {
     return (
       <div className="pagina">
@@ -134,6 +146,7 @@ export default function DetalleRenta() {
           <h1>Renta {detalle.folio}.</h1>
           <div className="detalle-renta-cliente">
             <ChipRenta estado={detalle.estado} />
+            {detalle.tieneCobro && <Chip category="renta" status="cobro-registrado" />}
             <span>{detalle.cliente}</span>
           </div>
         </div>
@@ -196,6 +209,20 @@ export default function DetalleRenta() {
             </div>
           )}
 
+          {/* Cobros por daños o reparaciones (HU17) */}
+          {!cancelada && (
+            <BloqueCobros
+              rentaId={detalle.id}
+              folio={detalle.folio}
+              cliente={detalle.cliente}
+              estadoRenta={detalle.estado}
+              equipos={detalle.equipos}
+              danosReportados={detalle.danosReportados}
+              onAbrir={() => setExito(null)}
+              onRegistrado={cobroRegistrado}
+            />
+          )}
+
           {/* Facturas del contrato de esta renta (HU-25). Si la renta no tiene contrato, no se muestra */}
           <BloqueFacturas
             ruta={`/rentas/${id}`}
@@ -256,6 +283,27 @@ export default function DetalleRenta() {
             ) : (
               <strong>Sin asignar</strong>
             )}
+          </div>
+        )}
+        {detalle.cierreRenta && (
+          <div className="detalle-renta-panel-dato">
+            <small>Cierre de la renta</small>
+            <strong>{formatoDiaCorto(detalle.cierreRenta.fecha)}</strong>
+            {detalle.cierreRenta.recibio && <span>Recibió {detalle.cierreRenta.recibio}</span>}
+          </div>
+        )}
+        {detalle.danosReportados.length > 0 && (
+          <div className="detalle-renta-panel-dato">
+            <small>Daños reportados</small>
+            <div className="detalle-renta-danos">
+              {detalle.danosReportados.map((d, idx) => (
+                <div key={`${d.equipoId}-${idx}`} className="detalle-renta-dano-item">
+                  <span className="detalle-renta-dano-chip">Daño</span>
+                  <strong>{d.descripcion}</strong>
+                  <span>{d.numeroUnidad}, al devolver la renta</span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </aside>

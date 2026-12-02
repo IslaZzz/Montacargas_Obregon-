@@ -72,6 +72,7 @@ function Formulario({ consulta }: { consulta: ConsultaCliente }) {
     const vacio = (valor: string) => !valor.trim();
 
     if (vacio(datos.nombre)) e.nombre = OBLIGATORIO;
+    if (vacio(datos.apellidoPaterno)) e.apellidoPaterno = OBLIGATORIO;
     if (vacio(datos.empresa)) e.empresa = OBLIGATORIO;
 
     if (vacio(datos.telefono)) e.telefono = OBLIGATORIO;
@@ -148,6 +149,8 @@ function Formulario({ consulta }: { consulta: ConsultaCliente }) {
     try {
       const solicitud = await enviarSolicitud({
         nombre: datos.nombre.trim(),
+        apellidoPaterno: datos.apellidoPaterno.trim(),
+        apellidoMaterno: datos.apellidoMaterno.trim() || null,
         empresa: datos.empresa.trim(),
         telefono: datos.telefono,
         correo: datos.correo.trim(),
@@ -168,6 +171,8 @@ function Formulario({ consulta }: { consulta: ConsultaCliente }) {
       if (recordar) {
         guardarDatos({
           nombre: datos.nombre.trim(),
+          apellidoPaterno: datos.apellidoPaterno.trim(),
+          apellidoMaterno: datos.apellidoMaterno.trim(),
           empresa: datos.empresa.trim(),
           telefono: datos.telefono,
           correo: datos.correo.trim(),
@@ -237,19 +242,39 @@ function Formulario({ consulta }: { consulta: ConsultaCliente }) {
           <section className="tarjeta">
             <h2>Tus datos</h2>
             <p className="nota">
-              Todos los datos son obligatorios. Las fechas vienen de tu consulta; puedes cambiar la hora.
+              Todos los datos son obligatorios, excepto el apellido materno. Las fechas vienen de tu consulta; puedes cambiar la hora.
             </p>
 
             <div className="solicitud-campos">
               <div className="solicitud-fila">
                 <Campo
-                  etiqueta="Nombre"
-                  autoComplete="name"
-                  placeholder="Ing. Raúl Soto"
-                  maxLength={100}
+                  etiqueta="Nombre(s)"
+                  autoComplete="given-name"
+                  placeholder="Raúl"
+                  maxLength={50}
                   value={datos.nombre}
                   error={errores.nombre}
                   onChange={(v) => cambiar("nombre", v)}
+                />
+                <Campo
+                  etiqueta="Apellido paterno"
+                  autoComplete="family-name"
+                  placeholder="Soto"
+                  maxLength={50}
+                  value={datos.apellidoPaterno}
+                  error={errores.apellidoPaterno}
+                  onChange={(v) => cambiar("apellidoPaterno", v)}
+                />
+              </div>
+
+              <div className="solicitud-fila">
+                <Campo
+                  etiqueta="Apellido materno (opcional)"
+                  maxLength={50}
+                  placeholder="Pérez"
+                  value={datos.apellidoMaterno}
+                  error={errores.apellidoMaterno}
+                  onChange={(v) => cambiar("apellidoMaterno", v)}
                 />
                 <Campo
                   etiqueta="Empresa"

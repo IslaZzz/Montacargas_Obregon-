@@ -3,8 +3,9 @@ import { Button } from "../../../components/buttons";
 import { formatoFechaHora } from "../../../utils/formato";
 import { textoDias } from "../cotizacionesUtils";
 import { listarEquiposOperativos } from "./nuevaCotizacionApi";
-import type { BorradorCotizacion, EquipoCatalogo } from "./nuevaCotizacionTypes";
+import type { BorradorCotizacion, EquipoCatalogo, PedidoSolicitud } from "./nuevaCotizacionTypes";
 import { aCentavos, calcularDias, calcularTotales, enPesos, fechaHoraIso, importeCentavos } from "./calculo";
+import "../../../styles/cotizaciones/solicitudes-bandeja.css";
 
 interface Props {
   borrador: BorradorCotizacion;
@@ -36,12 +37,41 @@ function useEquiposOperativos() {
 
 const tarifaPorDia = (e: EquipoCatalogo) => enPesos(aCentavos(e.modelo.tarifaDia));
 
+// Lo que pidió el cliente y cuántos van elegidos de cada categoría
+function PedidoDeLaSolicitud({ pedido, elegidos }: { pedido: PedidoSolicitud; elegidos: EquipoCatalogo[] }) {
+  return (
+    <div className="nc-pedido">
+      <strong>Pedido en {pedido.folio}</strong>
+      <span className="nc-secundario">Elige las unidades de cada categoría.</span>
+      <ul>
+        {pedido.equipos.map((p) => {
+          const n = elegidos.filter((e) => e.modelo.categoria === p.categoria).length;
+          return (
+            <li key={p.categoria}>
+              <span>{p.categoria} × {p.cantidad}</span>
+              <span className={"nc-pedido-estado" + (n >= p.cantidad ? " nc-pedido-completo" : "")}>
+                {n === 0 ? "Falta elegir" : `${n} de ${p.cantidad} elegidos`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export default function PasoEquipos({ borrador, cambiar }: Props) {
   const { equipos, estado } = useEquiposOperativos();
   const [categoria, setCategoria] = useState(TODAS);
+  const pedido = borrador.pedido;
 
-  const categorias = useMemo(() => [TODAS, ...new Set(equipos.map((e) => e.modelo.categoria))], [equipos]);
-  const visibles = categoria === TODAS ? equipos : equipos.filter((e) => e.modelo.categoria === categoria);
+  // Con solicitud, solo se ofrecen las categorías que pidió el cliente
+  const ofrecidos = useMemo(
+    () => (pedido ? equipos.filter((e) => pedido.equipos.some((p) => p.categoria === e.modelo.categoria)) : equipos),
+    [equipos, pedido],
+  );
+  const categorias = useMemo(() => [TODAS, ...new Set(ofrecidos.map((e) => e.modelo.categoria))], [ofrecidos]);
+  const visibles = categoria === TODAS ? ofrecidos : ofrecidos.filter((e) => e.modelo.categoria === categoria);
   const elegidos = new Set(borrador.equipos.map((e) => e.id));
 
   const dias = calcularDias(borrador.fechaEntrega, borrador.fechaRecoleccion) ?? 0;
@@ -56,6 +86,7 @@ export default function PasoEquipos({ borrador, cambiar }: Props) {
       <section className="tarjeta nc-disponibles">
         <h2>Equipos disponibles</h2>
         <p>
+          {pedido && `Solicitud ${pedido.folio}. `}
           Del {formatoFechaHora(fechaHoraIso(borrador.fechaEntrega, borrador.horaEntrega))} al{" "}
           {formatoFechaHora(fechaHoraIso(borrador.fechaRecoleccion, borrador.horaRecoleccion))} ({textoDias(dias)}).
         </p>
@@ -95,6 +126,7 @@ export default function PasoEquipos({ borrador, cambiar }: Props) {
 
       <section className="tarjeta">
         <h2>En esta cotización ({borrador.equipos.length})</h2>
+        {pedido && <PedidoDeLaSolicitud pedido={pedido} elegidos={borrador.equipos} />}
         {borrador.equipos.length === 0 && <p>Todavía no agregas equipos.</p>}
         {borrador.equipos.map((e, i) => (
           <div key={e.id} className="equipo-cotizado nc-equipo-elegido">

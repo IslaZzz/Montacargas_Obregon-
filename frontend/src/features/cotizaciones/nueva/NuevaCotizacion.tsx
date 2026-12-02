@@ -4,7 +4,7 @@ import { Button } from "../../../components/buttons";
 import { useTitulo } from "../../../hooks/useTitulo";
 import { ErrorApi } from "../../../services/apiClient";
 import { crearCotizacion } from "./nuevaCotizacionApi";
-import { borradorVacio, direccionObra } from "./nuevaCotizacionTypes";
+import { borradorDesdeSolicitud, borradorVacio, direccionObra } from "./nuevaCotizacionTypes";
 import type {
   BorradorCotizacion,
   CrearCotizacionRequest,
@@ -30,6 +30,7 @@ import PasoRevisar from "./PasoRevisar";
 import "../../../styles/cotizaciones/cotizaciones.css";
 import "../../../styles/cotizaciones/nueva-cotizacion.css";
 import type { Cliente } from "../../clientes/clientesTypes";
+import type { SolicitudDetalle } from "../solicitudes/solicitudesTypes";
 
 const PASOS = ["Cliente", "Fechas y obra", "Equipos", "Revisar y guardar"];
 const ULTIMO_PASO = PASOS.length - 1;
@@ -46,6 +47,7 @@ function aSolicitud(b: BorradorCotizacion): CrearCotizacionRequest | null {
     contactoObra: b.contactoObra.trim(),
     telefonoContacto: b.telefonoContacto,
     equipoIds: b.equipos.map((e) => e.id),
+    solicitudId: b.solicitudId,
   };
 }
 
@@ -55,7 +57,12 @@ function resumirEquipos(b: BorradorCotizacion) {
   if (cuantos === 0) return null;
   const dias = calcularDias(b.fechaEntrega, b.fechaRecoleccion) ?? 0;
   const { subtotal } = calcularTotales(b.equipos.map((e) => importeCentavos(dias, e.modelo.tarifaDia)));
-  return { texto: `${cuantos} ${cuantos === 1 ? "equipo" : "equipos"}`, subtotal: enPesos(subtotal) };
+  // Con solicitud se muestra «1 de 3 equipos elegidos»
+  const pedidos = b.pedido?.equipos.reduce((suma, p) => suma + p.cantidad, 0);
+  const texto = pedidos
+    ? `${cuantos} de ${pedidos} equipos elegidos`
+    : `${cuantos} ${cuantos === 1 ? "equipo" : "equipos"}`;
+  return { texto, subtotal: enPesos(subtotal) };
 }
 
 const textoDeErrores = (total: number) =>
@@ -71,7 +78,9 @@ export default function NuevaCotizacion() {
   const [borrador, setBorrador] = useState<BorradorCotizacion>(() => {
     const estado = location.state as {
       cliente?: Cliente;
+      razonSocialId?: number;
       fechas?: { desde: string; hasta: string };
+      solicitud?: SolicitudDetalle;
     } | null;
 
     const cliente = estado?.cliente ?? null;
@@ -79,6 +88,8 @@ export default function NuevaCotizacion() {
 
     return {
       ...borradorVacio,
+      // Con solicitud, ya vienen cargadas fechas, horas, dirección y contacto
+      ...(estado?.solicitud ? borradorDesdeSolicitud(estado.solicitud) : {}),
       ...(fechas
         ? { fechaEntrega: fechas.desde, fechaRecoleccion: fechas.hasta }
         : {}),
@@ -86,9 +97,10 @@ export default function NuevaCotizacion() {
         ? {
             cliente,
             razonSocialId:
-              cliente.razonesSociales.length === 1
+              estado?.razonSocialId ??
+              (cliente.razonesSociales.length === 1
                 ? cliente.razonesSociales[0].id
-                : null,
+                : null),
           }
         : {}),
     };
@@ -122,7 +134,9 @@ export default function NuevaCotizacion() {
   const anterior = () => {
     setErrores({});
     setErrorGuardar("");
-    if (paso === 0) navigate("/cotizaciones");
+    // Cancelar con solicitud regresa a ella, que sigue «Nueva»
+    if (paso === 0)
+      navigate(borrador.solicitudId ? `/solicitudes/${borrador.solicitudId}` : "/cotizaciones");
     else irAPaso(paso - 1);
   };
 

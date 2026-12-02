@@ -68,7 +68,7 @@ public class RevisionesMecanicoService {
     @Transactional(readOnly = true)
     public DetalleRevisionMecanicoResponse detalle(Long id, PersonalActual personal) {
         Revision revision = buscarMia(id, personal);
-        return DetalleRevisionMecanicoResponse.de(revision, camposDe(revision));
+        return DetalleRevisionMecanicoResponse.de(revision, camposDe(revision), valoresDeSalida(revision));
     }
 
     /** El mecánico abrió la revisión: queda en proceso. */
@@ -77,7 +77,7 @@ public class RevisionesMecanicoService {
         Revision revision = buscarMia(id, personal);
         exigirPorHacer(revision);
         revision.iniciar();
-        return DetalleRevisionMecanicoResponse.de(revision, camposDe(revision));
+        return DetalleRevisionMecanicoResponse.de(revision, camposDe(revision), valoresDeSalida(revision));
     }
 
     /**
@@ -106,6 +106,17 @@ public class RevisionesMecanicoService {
     }
 
     // ---- apoyo ----
+
+    /** OHU16: en un regreso, lo que se anotó en la revisión de salida del mismo equipo en la misma renta. */
+    private List<ValorRevision> valoresDeSalida(Revision revision) {
+        if (revision.getTipo() != TipoRevision.ENTRADA) {
+            return List.of();
+        }
+        return repositorio.findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(
+                        revision.getEquipoRenta().getId(), TipoRevision.SALIDA, EstadoRevision.COMPLETADA)
+                .map(salida -> List.copyOf(salida.getValores()))
+                .orElse(List.of());
+    }
 
     /** Los campos de revisión de la categoría del equipo, en el orden del formulario. */
     private List<DefinicionCampo> camposDe(Revision revision) {

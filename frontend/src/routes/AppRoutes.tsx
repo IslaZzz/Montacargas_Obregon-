@@ -26,8 +26,12 @@ import Disponibilidad from "../features/equipos/disponibilidad/ConsultarDisponib
 import Tarifas from "../features/tarifas/Tarifas";
 
 import ConsultarEquipos from "../features/equipos/estados/ConsultarEquipos";
+import FichaEquipo from "../features/equipos/historial/FichaEquipo";
+import HistorialEquipo from "../features/equipos/historial/HistorialEquipo";
 import RegistrarEquipo from "../features/equipos/registrar/RegistrarEquipo";
 import DetalleRenta from "../features/rentas/detalle/DetalleRenta";
+import HistorialRentas from "../features/historial-rentas/HistorialRentas";
+import GenerarReporte from "../features/reportes/GenerarReporte";
 import DashboardTraslados from "../features/traslados/DashboardTraslados";
 
 import ProgramarRecoleccion from "../features/rentas-captura/ProgramarRecoleccion";
@@ -46,6 +50,8 @@ import AutorizacionesLista from "../features/cotizaciones/autorizaciones/VerAuto
 import SolicitarCotizacion from "../features/cotizaciones/solicitudes/SolicitarCotizacion";
 import SolicitudRegistrada from "../features/cotizaciones/solicitudes/SolicitudRegistrada";
 import ConsultaTest from "../features/cotizaciones/solicitudes/ConsultaTest";
+import VerSolicitudes from "../features/cotizaciones/solicitudes/VerSolicitudes";
+import DetalleSolicitud from "../features/cotizaciones/solicitudes/DetalleSolicitud";
 
 export default function AppRoutes() {
   return (
@@ -80,6 +86,12 @@ export default function AppRoutes() {
 
         {/* Contratos y rentas (HU-34); el contrato se genera al aceptar la cotización (HU-23) */}
         <Route path="/contratos" element={<Contratos />} />
+        
+        {/* Solicitudes de cotización que llegan de la página pública */}
+        <Route path="/solicitudes" element={<VerSolicitudes />} />
+        <Route path="/solicitudes/:id" element={<DetalleSolicitud />} />
+
+        {/* Contrato que se genera al aceptar la cotización (HU-23) */}
         <Route path="/contratos/:id" element={<DetalleContrato />} />
         <Route path="/contratos/:id/pdf" element={<PdfContrato />} />
 
@@ -101,6 +113,11 @@ export default function AppRoutes() {
         <Route path="/rentas" element={<Rentas />} />
         <Route path="/rentas/:id" element={<DetalleRenta />} />
 
+        {/* Historial de rentas (OHU-22) */}
+        <Route path="/historial-rentas" element={<HistorialRentas />} />
+        {/* Reportes de rentas y de equipos (OHU-23), desde el Historial de rentas */}
+        <Route path="/historial-rentas/reportes/:tipo" element={<GenerarReporte />} />
+
         {/* Carta responsiva. Provisional hasta que exista el detalle de la renta (OHU-03) */}
         <Route path="/rentas/:id/carta" element={<CartaRenta />} />
         <Route
@@ -110,6 +127,9 @@ export default function AppRoutes() {
 
         {/* Equipos */}
         <Route path="/equipos" element={<ConsultarEquipos />} />
+        {/* Ficha e historial de un equipo (OHU-21) */}
+        <Route path="/equipos/:id" element={<FichaEquipo />} />
+        <Route path="/equipos/:id/historial" element={<HistorialEquipo />} />
 
         {/* Disponibilidad */}
         <Route path="/disponibilidad" element={<Disponibilidad />} />

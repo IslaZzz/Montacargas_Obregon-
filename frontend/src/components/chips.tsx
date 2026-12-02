@@ -9,7 +9,8 @@ export type ChipCategory =
   | 'mantenimiento'
   | 'cotizacion'
   | 'contrato'
-  | 'revision';
+  | 'revision'
+  | 'solicitud';
 
 export type ChipStatus =
   | 'programado'
@@ -45,6 +46,11 @@ export type ChipStatus =
   | 'apartado'
   | 'apartado-vencido'
   | 'contratado'
+  | 'nueva'
+  | 'convertida'
+  | 'descartada'
+  | 'cerrada'
+  | 'cobro-registrado'
   ;
 
 interface ChipProps {
@@ -58,6 +64,9 @@ const chipClasses: Record<ChipCategory, Partial<Record<ChipStatus, string>>> = {
   renta: {
     programado: 'chip-programado',
     'en-curso': 'chip-en-curso',
+    cerrada: 'chip-renta-cerrada',
+    'cobro-registrado': 'chip-cobro-registrado',
+    cancelado: 'chip-mantenimiento-cancelado',
   },
 
   equipo: {
@@ -124,6 +133,13 @@ const chipClasses: Record<ChipCategory, Partial<Record<ChipStatus, string>>> = {
     'con-observaciones': 'chip-pendiente',
     'requiere-mantenimiento': 'chip-equipo-fuera-servicio',
   },
+
+  // Nueva en amarillo como Apartado, Convertida en verde como Aceptada, Descartada en gris como Vencida
+  solicitud: {
+    nueva: 'chip-cotizacion chip-contrato-apartado',
+    convertida: 'chip-cotizacion chip-cotizacion-aceptada',
+    descartada: 'chip-cotizacion chip-cotizacion-vencida',
+  },
 };
 
 const defaultLabels: Record<ChipStatus, string> = {
@@ -160,6 +176,11 @@ const defaultLabels: Record<ChipStatus, string> = {
   apartado: 'Apartado',
   'apartado-vencido': 'Apartado vencido',
   contratado: 'Contratado',
+  nueva: 'Nueva',
+  convertida: 'Convertida',
+  descartada: 'Descartada',
+  cerrada: 'Cerrada',
+  'cobro-registrado': 'Cobro registrado',
 };
 
 // La clase de colores de un chip, para reutilizarla fuera de él (por ejemplo, el punto de un filtro)
