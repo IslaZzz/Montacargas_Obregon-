@@ -63,7 +63,7 @@ class AccesoPorRolTest {
         MockHttpSession sesion = entrar(AUXILIAR);
 
         for (String ruta : new String[] {"/api/autorizaciones", "/api/autorizaciones/3", "/api/ingresos",
-                "/api/reportes/equipos", "/api/reportes/rentas/pdf"}) {
+                "/api/reportes/equipos", "/api/reportes/rentas/pdf", "/api/historial-equipos/1"}) {
             mvc.perform(get(ruta).session(sesion))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.mensaje").value("No tienes permiso para hacer esto"));
