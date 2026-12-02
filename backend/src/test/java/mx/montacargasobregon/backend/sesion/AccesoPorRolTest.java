@@ -62,7 +62,8 @@ class AccesoPorRolTest {
     void auxiliarNoPuedeUsarLasRutasDeGerencia() throws Exception {
         MockHttpSession sesion = entrar(AUXILIAR);
 
-        for (String ruta : new String[] {"/api/autorizaciones", "/api/autorizaciones/3", "/api/ingresos"}) {
+        for (String ruta : new String[] {"/api/autorizaciones", "/api/autorizaciones/3", "/api/ingresos",
+                "/api/reportes/equipos", "/api/reportes/rentas/pdf"}) {
             mvc.perform(get(ruta).session(sesion))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.mensaje").value("No tienes permiso para hacer esto"));

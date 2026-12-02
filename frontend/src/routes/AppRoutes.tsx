@@ -28,6 +28,7 @@ import ConsultarEquipos from "../features/equipos/estados/ConsultarEquipos";
 import RegistrarEquipo from "../features/equipos/registrar/RegistrarEquipo";
 import DetalleRenta from "../features/rentas/detalle/DetalleRenta";
 import HistorialRentas from "../features/historial-rentas/HistorialRentas";
+import GenerarReporte from "../features/reportes/GenerarReporte";
 import DashboardTraslados from "../features/traslados/DashboardTraslados";
 
 import ProgramarRecoleccion from "../features/rentas-captura/ProgramarRecoleccion";
@@ -136,6 +137,9 @@ export default function AppRoutes() {
           {/* Autorizar descuento */}
           <Route path="/autorizaciones" element={<AutorizacionesLista />} />
           <Route path="/autorizaciones/:id" element={<DetalleAutorizacion />} />
+
+          {/* Reportes de rentas y de equipos (OHU-23), desde el Historial de rentas */}
+          <Route path="/historial-rentas/reportes/:tipo" element={<GenerarReporte />} />
 
           <Route path="/ingresos" />
         </Route>

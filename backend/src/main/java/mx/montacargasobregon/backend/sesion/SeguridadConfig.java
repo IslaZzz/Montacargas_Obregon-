@@ -33,8 +33,8 @@ import mx.montacargasobregon.backend.usuarios.TipoUsuario;
 @Configuration
 public class SeguridadConfig {
 
-    /** Rutas de la API que solo puede usar gerencia: autorizaciones (HU-16) e ingresos. */
-    static final String[] SOLO_GERENCIA = {"/api/autorizaciones/**", "/api/ingresos/**"};
+    /** Rutas de la API que solo puede usar gerencia: autorizaciones (HU-16), ingresos y reportes (OHU-23). */
+    static final String[] SOLO_GERENCIA = {"/api/autorizaciones/**", "/api/ingresos/**", "/api/reportes/**"};
 
     /** Altas que solo hace gerencia: registrar un equipo y agregar una etiqueta (HU-02). Consultarlos es de todos. */
     static final String[] ALTAS_DE_GERENCIA = {"/api/equipos", "/api/etiquetas"};
