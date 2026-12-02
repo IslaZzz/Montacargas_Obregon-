@@ -2,12 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTitulo } from "../../hooks/useTitulo";
 import HojaCotizacion from "./HojaCotizacion";
-import {
-  cambiarEstadoCotizacion,
-  obtenerCotizacion,
-  obtenerPdf,
-  urlPdf,
-} from "./cotizacionesApi";
+import { obtenerCotizacion, obtenerPdf, urlPdf } from "./cotizacionesApi";
 import type { Cotizacion } from "./cotizacionesTypes";
 import { motivoSinPdf } from "./cotizacionesUtils";
 import { descargarArchivo } from "./envioWhatsApp";
@@ -40,16 +35,6 @@ export default function PdfCotizacion() {
       .catch(() => setError("No fue posible cargar la cotización."));
   }, [id]);
 
-  // Al descargar o compartir, una cotización en Borrador pasa a Enviada
-  async function marcarEnviada() {
-    if (!cotizacion || cotizacion.estado !== "BORRADOR") return;
-    try {
-      setCotizacion(await cambiarEstadoCotizacion(cotizacion.id, "ENVIADA"));
-    } catch {
-      setError("No se pudo marcar la cotización como Enviada. Intenta de nuevo.");
-    }
-  }
-
   async function compartir() {
     if (!archivo || !cotizacion) return;
     setError("");
@@ -58,17 +43,15 @@ export default function PdfCotizacion() {
       try {
         await navigator.share({ files: [archivo], title: `Cotización ${cotizacion.folio}` });
       } catch (e) {
-        // Si cierra el menú sin elegir una app, no se compartió: sigue en Borrador
+        // Si cierra el menú sin elegir una app, no pasa nada
         if (!(e instanceof DOMException && e.name === "AbortError")) {
           setError("No se pudo compartir el PDF. Intenta descargarlo.");
         }
-        return;
       }
     } else {
       // El navegador no permite compartir archivos: se descarga para mandarlo a mano
       descargarArchivo(archivo);
     }
-    await marcarEnviada();
   }
 
   const avisoError = error && (
@@ -138,7 +121,6 @@ export default function PdfCotizacion() {
                 href={urlPdf(cotizacion.id, true)}
                 download={`${cotizacion.folio}.pdf`}
                 className="btn btn-primary btn-grande"
-                onClick={marcarEnviada}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">
                   download
@@ -170,16 +152,6 @@ export default function PdfCotizacion() {
                 </span>
                 Compartir PDF
               </button>
-
-              {cotizacion.estado === "BORRADOR" && (
-                <p className="pdf-nota">
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    lock
-                  </span>
-                  Al descargarla o compartirla pasa a Enviada y ya no se podrá
-                  modificar.
-                </p>
-              )}
             </>
           )}
         </section>

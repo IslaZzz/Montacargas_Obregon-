@@ -64,6 +64,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
   });
   const [errorGeneral, setErrorGeneral] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const refPara = useRef<HTMLInputElement>(null);
   const refAsunto = useRef<HTMLInputElement>(null);
@@ -106,6 +107,10 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
       return;
     }
 
+    setConfirmando(true);
+  }
+
+  async function mandar() {
     setEnviando(true);
     const para = datos.para.trim();
     try {
@@ -116,6 +121,7 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
       });
       onEnviado(actualizada, para);
     } catch (e) {
+      setConfirmando(false);
       if (e instanceof ErrorApi && e.errores && Object.keys(e.errores).length > 0) {
         setErrores(e.errores as Errores);
       } else {
@@ -134,6 +140,49 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
     if (!enviando) onCerrar();
   };
 
+  const regresar = () => {
+    if (!enviando) setConfirmando(false);
+  };
+
+  if (confirmando) {
+    return (
+      <Modal
+        abierto
+        titulo={`¿Enviar la cotización ${c.folio} a ${datos.para.trim()}?`}
+        className="correo-confirmacion"
+        onCerrar={regresar}
+        acciones={
+          <div className="confirmacion-botones">
+            <button
+              type="button"
+              className="btn btn-tertiary btn-grande"
+              disabled={enviando}
+              onClick={regresar}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-grande"
+              disabled={enviando}
+              onClick={mandar}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">
+                send
+              </span>
+              {enviando ? "Enviando…" : "Enviar"}
+            </button>
+          </div>
+        }
+      >
+        <p>
+          Se manda con {c.folio}.pdf adjunto
+          {c.estado === "BORRADOR" && " y la cotización pasa a «Enviada»"}.
+        </p>
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       abierto
@@ -141,24 +190,18 @@ export default function ModalCorreoCotizacion({ cotizacion: c, onCerrar, onEnvia
       onCerrar={cerrar}
       acciones={
         <div className="confirmacion-botones">
-          <button
-            type="button"
-            className="btn btn-tertiary btn-grande"
-            disabled={enviando}
-            onClick={cerrar}
-          >
+          <button type="button" className="btn btn-tertiary btn-grande" onClick={cerrar}>
             Cancelar
           </button>
           <button
             type="submit"
             form="form-correo-cotizacion"
             className="btn btn-primary btn-grande"
-            disabled={enviando}
           >
             <span className="material-symbols-rounded" aria-hidden="true">
               send
             </span>
-            {enviando ? "Enviando…" : "Enviar"}
+            Enviar
           </button>
         </div>
       }

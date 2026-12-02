@@ -67,8 +67,8 @@ public class CotizacionService {
 
     /**
      * Cambia el estado: Borrador → Enviada → Aceptada o No aceptada.
-     * Repetir el estado actual no cambia nada (por ejemplo, volver a descargar el
-     * PDF de una enviada).
+     * Repetir el estado actual no cambia nada (por ejemplo, confirmar otra vez el
+     * envío de una enviada).
      */
     @Transactional
     public Cotizacion cambiarEstado(Long id, EstadoCotizacion nuevoEstado) {
@@ -107,6 +107,10 @@ public class CotizacionService {
         }
         if (!cotizacion.getEstado().puedeCambiarA(nuevoEstado)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La cotización ya no puede cambiar a ese estado");
+        }
+        if (nuevoEstado == EstadoCotizacion.ENVIADA && !cotizacion.isPrecioDefinido()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Esta cotización no se puede enviar en su estado actual.");
         }
         // Sin equipos no hay PDF que mandar
         if (nuevoEstado == EstadoCotizacion.ENVIADA && cotizacion.getEquipos().isEmpty()) {
