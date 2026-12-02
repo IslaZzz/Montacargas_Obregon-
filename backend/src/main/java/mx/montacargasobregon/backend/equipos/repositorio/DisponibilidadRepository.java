@@ -5,9 +5,11 @@ import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import jakarta.persistence.LockModeType;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
@@ -49,4 +51,10 @@ public interface DisponibilidadRepository extends JpaRepository<Equipo, Long> {
             @Param("estadosActivos") List<EstadoRenta> estadosActivos,
             @Param("inicio") LocalDate inicio,
             @Param("fin") LocalDate fin);
+
+    // SELECT ... FOR UPDATE: deja esos equipos tomados hasta que termine la transacción (SCRUM-113).
+    // Siempre en el orden del id, para que dos transacciones con equipos en común no se esperen en círculo
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Equipo e WHERE e.id IN :equipoIds ORDER BY e.id")
+    List<Equipo> tomar(@Param("equipoIds") Collection<Long> equipoIds);
 }

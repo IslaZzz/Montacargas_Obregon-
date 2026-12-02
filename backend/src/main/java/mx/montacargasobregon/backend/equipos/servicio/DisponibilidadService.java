@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -84,5 +85,17 @@ public class DisponibilidadService {
             return Set.of();
         }
         return new HashSet<>(repositorio.idsEnRentas(equipoIds, FASES_TERMINADAS, RENTAS_ACTIVAS, desde, hasta));
+    }
+
+    /**
+     * Toma esos equipos en la base hasta que termine la transacción de quien llama. Si otra transacción ya
+     * tomó alguno, espera a que termine: así dos contratos con un mismo equipo que pagan su anticipo al mismo
+     * tiempo se revisan uno después del otro (SCRUM-113).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void tomar(Collection<Long> equipoIds) {
+        if (!equipoIds.isEmpty()) {
+            repositorio.tomar(equipoIds);
+        }
     }
 }

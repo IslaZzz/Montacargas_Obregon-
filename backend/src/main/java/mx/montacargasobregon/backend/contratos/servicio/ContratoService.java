@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -76,8 +77,10 @@ public class ContratoService {
      * Cuando la suma de los pagos cubre el anticipo, el contrato pasa de Apartado a Contratado y nace su renta
      * en Programada, una sola vez aunque el anticipo se pague en varias partes.
      * Un Apartado no se paga si otro contrato ya apartó alguno de sus equipos en esas fechas (SCRUM-113).
+     * READ_COMMITTED: cada consulta lee lo último que se guardó, no lo que había al empezar la transacción.
+     * Lo necesita la revisión de equipos después de esperar su turno (ver abajo).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Contrato registrarPago(Long id, RegistrarPagoRequest datos) {
         Contrato contrato = obtener(id);
 
@@ -100,6 +103,9 @@ public class ContratoService {
         }
         // Ya contratado, la renta y sus equipos son suyos: no hay nada que revisar
         if (contrato.getEstado() == EstadoContrato.APARTADO) {
+            // Si otro contrato con un mismo equipo está pagando ahora, este espera a que termine. Al seguir ya
+            // ve la renta que nació de ese pago y responde 409: se queda los equipos el primero que paga
+            disponibilidad.tomar(idsDeEquipos(contrato.getCotizacion()));
             revisarEquiposLibres(contrato.getCotizacion(), "Este contrato ya no se puede pagar.");
         }
 
@@ -208,9 +214,12 @@ public class ContratoService {
     // Sus equipos que ya están en una renta en esas fechas, contando los días completos. Mientras su contrato
     // no paga el anticipo, la cotización no tiene renta propia: cualquier renta que los tenga es ajena
     private Set<Long> enRentaDeOtroContrato(Cotizacion c) {
-        List<Long> equipoIds = c.getEquipos().stream().map(e -> e.getEquipo().getId()).toList();
-        return disponibilidad.enRenta(equipoIds,
+        return disponibilidad.enRenta(idsDeEquipos(c),
                 c.getFechaHoraEntrega().toLocalDate(), c.getFechaHoraRecoleccion().toLocalDate());
+    }
+
+    private static List<Long> idsDeEquipos(Cotizacion c) {
+        return c.getEquipos().stream().map(e -> e.getEquipo().getId()).toList();
     }
 
     // CON-0087 -> CON-0088

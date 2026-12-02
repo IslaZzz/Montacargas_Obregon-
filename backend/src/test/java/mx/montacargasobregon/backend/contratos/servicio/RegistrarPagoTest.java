@@ -3,6 +3,8 @@ package mx.montacargasobregon.backend.contratos.servicio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,6 +20,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -183,6 +186,30 @@ class RegistrarPagoTest {
         assertTrue(contrato.getPagos().isEmpty());
         assertEquals(EstadoContrato.APARTADO, contrato.getEstado());
         verify(rentas, never()).crear(contrato.getCotizacion());
+    }
+
+    // SCRUM-113: si otro contrato con MC-07 o PT-05 está pagando, espera su turno y luego revisa
+    @Test
+    void elPagoDeUnApartadoTomaSusEquiposAntesDeRevisarlos() {
+        when(repositorio.findById(87L)).thenReturn(Optional.of(contrato));
+
+        servicio.registrarPago(87L, pago("1000.00", TipoPago.ANTICIPO, null));
+
+        InOrder orden = inOrder(disponibilidad);
+        orden.verify(disponibilidad).tomar(List.of(7L, 5L));
+        orden.verify(disponibilidad).enRenta(List.of(7L, 5L), LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16));
+    }
+
+    // Ya contratado, sus equipos están en su propia renta: no hay que tomarlos ni revisarlos
+    @Test
+    void unPagoDeUnContratadoNoTomaLosEquipos() {
+        contrato.contratar();
+        when(repositorio.findById(87L)).thenReturn(Optional.of(contrato));
+
+        servicio.registrarPago(87L, pago("1000.00", TipoPago.PAGO, null));
+
+        verify(disponibilidad, never()).tomar(any());
+        assertEquals(1, contrato.getPagos().size());
     }
 
     @Test
