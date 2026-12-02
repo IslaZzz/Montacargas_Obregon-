@@ -52,6 +52,19 @@ public interface DisponibilidadRepository extends JpaRepository<Equipo, Long> {
             @Param("inicio") LocalDate inicio,
             @Param("fin") LocalDate fin);
 
+    @Query("""
+            SELECT DISTINCT er.equipo.id FROM EquipoRenta er
+            WHERE er.fase NOT IN :fasesTerminadas
+              AND er.renta.estado IN :estadosActivos
+              AND er.renta.fechaInicio <= :fin
+              AND er.renta.fechaFin >= :inicio
+            """)
+    List<Long> idsEnRentasEntre(
+            @Param("fasesTerminadas") List<FaseEquipoRenta> fasesTerminadas,
+            @Param("estadosActivos") List<EstadoRenta> estadosActivos,
+            @Param("inicio") LocalDate inicio,
+            @Param("fin") LocalDate fin);
+
     // SELECT ... FOR UPDATE: deja esos equipos tomados hasta que termine la transacción (SCRUM-113).
     // Siempre en el orden del id, para que dos transacciones con equipos en común no se esperen en círculo
     @Lock(LockModeType.PESSIMISTIC_WRITE)

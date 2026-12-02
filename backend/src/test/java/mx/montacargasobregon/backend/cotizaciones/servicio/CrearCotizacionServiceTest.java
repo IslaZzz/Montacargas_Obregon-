@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +37,7 @@ import mx.montacargasobregon.backend.equipos.modelo.Categoria;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.equipos.servicio.EquipoService;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,13 +53,15 @@ class CrearCotizacionServiceTest {
     private ClienteService clienteService;
     @Mock
     private EquipoService equipoService;
+    @Mock
+    private DisponibilidadService disponibilidad;
 
     private CrearCotizacionService servicio;
     private Cliente cliente;
 
     @BeforeEach
     void preparar() {
-        servicio = new CrearCotizacionService(repositorio, clienteService, equipoService);
+        servicio = new CrearCotizacionService(repositorio, clienteService, equipoService, disponibilidad);
 
         cliente = new Cliente("Ramón", "Gutiérrez", "Soto", "Constructora del Valle de Guasave",
                 "6871234567", "compras@cdvguasave.mx", LocalDate.of(2026, 10, 1));
@@ -161,6 +167,23 @@ class CrearCotizacionServiceTest {
                 () -> servicio.crear(solicitud(10L, ENTREGA, RECOLECCION, List.of(7L))));
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+    }
+
+    @Test
+    void equipoQueYaApartoOtroContratoEnEsasFechasNoSeCotiza() {
+        when(clienteService.obtener(1L)).thenReturn(cliente);
+        when(equipoService.obtener(7L)).thenReturn(equipo(7L, "MC-07", "1200.00"));
+        when(equipoService.obtener(5L)).thenReturn(equipo(5L, "PT-05", "250.00"));
+        when(disponibilidad.enRenta(List.of(7L, 5L), ENTREGA.toLocalDate(), RECOLECCION.toLocalDate()))
+                .thenReturn(Set.of(7L));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> servicio.crear(solicitud(10L, ENTREGA, RECOLECCION, List.of(7L, 5L))));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Otro contrato ya apartó en esas fechas: MC-07. Quita esos equipos o cambia las fechas.",
+                error.getReason());
+        verify(repositorio, never()).save(any(Cotizacion.class));
     }
 
     private static Equipo equipo(Long id, String numeroUnidad, String tarifaDia) {
