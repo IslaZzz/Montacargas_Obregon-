@@ -99,6 +99,16 @@
     color: var(--estado-chip-en-curso-outline);
 }
 
+.chip-renta-cerrada {
+    background-color: #CDD2D1;
+    color: var(--primary-teal);
+}
+
+.chip-cobro-registrado {
+    background-color: var(--ok-green);
+    color: var(--ok-green-outline);
+}
+
 
 /*chips estado equipo*/
 .chip-equipo-disponible {

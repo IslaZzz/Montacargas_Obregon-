@@ -2,6 +2,7 @@ package mx.montacargasobregon.backend.revisiones.repositorio;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,7 @@ import mx.montacargasobregon.backend.personal.dto.CargaPorMecanico;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.Revision;
+import mx.montacargasobregon.backend.revisiones.modelo.TipoRevision;
 
 public interface RevisionRepository extends JpaRepository<Revision, Long> {
 
@@ -55,6 +57,28 @@ public interface RevisionRepository extends JpaRepository<Revision, Long> {
     // Cuántas revisiones de un mecánico están en esos estados (para no darlo de baja con pendientes)
     long countByMecanicoIdAndEstadoIn(Long mecanicoId, Collection<EstadoRevision> estados);
 
+    // La última revisión de ese tipo y estado de un equipo en una renta: la salida con la que se compara el regreso
+    Optional<Revision> findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(Long equipoRentaId, TipoRevision tipo,
+                                                                                   EstadoRevision estado);
+
     // Las revisiones de los equipos de una renta, para cancelarlas junto con ella (HU-26)
     List<Revision> findByEquipoRentaRenta(Renta renta);
+
+    // Revisiones de entrada completadas con daños o fallas reportadas para mostrar en el detalle de renta (HU17)
+    @Query("""
+        select distinct rv from Revision rv
+        join fetch rv.equipoRenta er
+        join fetch er.equipo e
+        join fetch e.modelo
+        left join fetch rv.valores
+        where er.renta = :renta
+          and rv.tipo = mx.montacargasobregon.backend.revisiones.modelo.TipoRevision.ENTRADA
+          and rv.estado = mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision.COMPLETADA
+          and rv.resultado in (
+              mx.montacargasobregon.backend.revisiones.modelo.ResultadoRevision.CON_OBSERVACIONES,
+              mx.montacargasobregon.backend.revisiones.modelo.ResultadoRevision.REQUIERE_MANTENIMIENTO
+          )
+        order by e.numeroUnidad, rv.id
+        """)
+    List<Revision> buscarDanosEntradaPorRenta(@Param("renta") Renta renta);
 }

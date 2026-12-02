@@ -24,8 +24,8 @@ import { listarFotos, subirFoto } from "../../services/fotosApi";
 import type { Foto } from "../../services/fotosApi";
 import { leerNumero } from "../../utils/numeros";
 import { iniciarRevision, terminarRevision } from "./revisionesApi";
-import type { CampoRevision, DetalleRevision, EstadoInspeccion, RevisionTerminada } from "./revisionesTypes";
-import { NOMBRE_TIPO_REVISION, TONO_TIPO_REVISION } from "./revisionesTypes";
+import type { CampoRevision, DetalleRevision, EstadoInspeccion, RevisionTerminada, ValorRevision } from "./revisionesTypes";
+import { NOMBRE_ESTADO_INSPECCION, NOMBRE_TIPO_REVISION, TONO_TIPO_REVISION } from "./revisionesTypes";
 
 // Lo que se lleva escrito en cada campo, por id
 type Captura = { valor: string; estado: EstadoInspeccion | null; detalle: string };
@@ -38,8 +38,9 @@ const OPCIONES_INSPECCION = [
 ];
 
 /**
- * OHU07: la revisión de un equipo, de salida o de regreso.
+ * OHU07 y OHU16: la revisión de un equipo, de salida o de regreso.
  * El formulario se arma con los campos de revisión de la categoría del equipo.
+ * En el regreso, cada campo muestra lo que se anotó al salir y se cuentan los puntos que cambiaron.
  */
 export default function RealizarRevision() {
   const id = Number(useParams().id);
@@ -56,6 +57,7 @@ export default function RealizarRevision() {
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const [terminada, setTerminada] = useState<RevisionTerminada | null>(null);
+  const [cambiosAlTerminar, setCambiosAlTerminar] = useState<number | null>(null);
 
   // Al abrirla queda en proceso; las fotos que ya se habían subido se recuperan
   useEffect(() => {
@@ -69,7 +71,13 @@ export default function RealizarRevision() {
   }, [id]);
 
   if (terminada) {
-    return <Cierre terminada={terminada} onVolver={() => navigate("/revisiones", conNotificacion(`${terminada.unidad} pasó al historial`))} />;
+    return (
+      <Cierre
+        terminada={terminada}
+        cambios={cambiosAlTerminar}
+        onVolver={() => navigate("/revisiones", conNotificacion(`${terminada.unidad} pasó al historial`))}
+      />
+    );
   }
 
   if (error || !revision) {
@@ -91,6 +99,19 @@ export default function RealizarRevision() {
   const fallas = campos.filter((c) => c.tipo === "INSPECCION" && capturas[c.id]?.estado === "FALLA").length;
   const completo = camposFaltantes === 0 && fotosFaltantes === 0;
   const totalPasos = Math.max(1, campos.length + fotosObligatorias.length);
+
+  // ---- regreso: comparación con la salida ----
+  const salida = revision.tipo === "SALIDA";
+  const alSalir = new Map(revision.valoresSalida.map((v) => [v.nombre, v]));
+  const comparable = !salida && alSalir.size > 0;
+  // Un cambio es un punto de inspección marcado distinto de como salió
+  const cambios = comparable
+    ? campos.filter((c) => {
+        const actual = capturas[c.id]?.estado;
+        const anterior = alSalir.get(c.nombre)?.estado;
+        return c.tipo === "INSPECCION" && actual && anterior && actual !== anterior;
+      }).length
+    : null;
 
   function cambiar(campoId: number, cambio: Partial<Captura>) {
     setCapturas((actual) => ({ ...actual, [campoId]: { ...(actual[campoId] ?? VACIA), ...cambio } }));
@@ -125,14 +146,13 @@ export default function RealizarRevision() {
         }),
         notas: notas.trim() || null,
       });
+      setCambiosAlTerminar(cambios);
       setTerminada(resultado);
     } catch (e) {
       setFallo(mensajeDeError(e, "No se pudo terminar la revisión."));
       setEnviando(false);
     }
   }
-
-  const salida = revision.tipo === "SALIDA";
 
   return (
     <Pantalla
@@ -147,9 +167,9 @@ export default function RealizarRevision() {
         <BarraAccion
           progreso={
             fallas > 0 && completo
-              ? { texto: fallas === 1 ? "1 falla" : `${fallas} fallas`, valor: 1, error: true }
+              ? { texto: [textoCambios(cambios), fallas === 1 ? "1 falla" : `${fallas} fallas`].filter(Boolean).join(" · "), valor: 1, error: true }
               : completo
-                ? { texto: "Completo", valor: 1, completo: true }
+                ? { texto: ["Completo", textoCambios(cambios)].filter(Boolean).join(" · "), valor: 1, completo: true }
                 : {
                     texto: faltantes(camposFaltantes, fotosFaltantes),
                     valor: (totalPasos - camposFaltantes - fotosFaltantes) / totalPasos,
@@ -164,7 +184,7 @@ export default function RealizarRevision() {
             </Boton>
           ) : (
             <Boton icono="check" cargando={enviando} onClick={terminar}>
-              {salida ? "Listo para entrega" : "Terminar revisión"}
+              {salida ? "Listo para entrega" : "Registrar regreso"}
             </Boton>
           )}
         </BarraAccion>
@@ -184,6 +204,12 @@ export default function RealizarRevision() {
         </Tarjeta>
       )}
 
+      {!salida && !comparable && revision.campos.length > 0 && (
+        <Aviso tipo="info" titulo="No hay revisión de salida para comparar">
+          Este equipo salió sin revisión registrada en la app; llena el regreso normalmente.
+        </Aviso>
+      )}
+
       {revision.campos.length === 0 && (
         <Aviso tipo="info" titulo="Esta categoría no tiene campos de revisión">
           Anota en las notas lo que encontraste.
@@ -197,6 +223,7 @@ export default function RealizarRevision() {
           captura={capturas[c.id] ?? VACIA}
           onCambio={(cambio) => cambiar(c.id, cambio)}
           error={intentado ? (errorDe(c) ?? undefined) : undefined}
+          referencia={comparable ? textoAlSalir(alSalir.get(c.nombre)) : undefined}
         />
       ))}
 
@@ -225,14 +252,16 @@ function CampoDeRevision({
   captura,
   onCambio,
   error,
+  referencia,
 }: {
   campo: CampoRevision;
   captura: Captura;
   onCambio: (cambio: Partial<Captura>) => void;
   error?: string;
+  referencia?: string;
 }) {
   const etiqueta = campo.unidad ? `${campo.nombre} (${campo.unidad})` : campo.nombre;
-  const comunes = { etiqueta, obligatorio: campo.requerido, error };
+  const comunes = { etiqueta, obligatorio: campo.requerido, error, referencia };
 
   switch (campo.tipo) {
     case "INSPECCION":
@@ -311,6 +340,24 @@ function valorParaEnviar(campo: CampoRevision, texto: string) {
   return limpio;
 }
 
+/** "Al salir: Atención, desgaste en llanta" o "Al salir: 1284.5 h". */
+function textoAlSalir(valor: ValorRevision | undefined) {
+  if (!valor) return "Al salir: sin dato";
+  if (valor.estado) {
+    const estado = NOMBRE_ESTADO_INSPECCION[valor.estado];
+    return `Al salir: ${valor.detalle ? `${estado}, ${valor.detalle}` : estado}`;
+  }
+  if (!valor.valor) return "Al salir: sin dato";
+  return `Al salir: ${valor.unidad ? `${valor.valor} ${valor.unidad}` : valor.valor}`;
+}
+
+/** null cuando no hay salida con qué comparar. */
+function textoCambios(cambios: number | null) {
+  if (cambios === null) return "";
+  if (cambios === 0) return "Sin cambios";
+  return cambios === 1 ? "1 cambio" : `${cambios} cambios`;
+}
+
 function faltantes(campos: number, fotos: number) {
   const partes: string[] = [];
   if (campos > 0) partes.push(`${campos} campo${campos === 1 ? "" : "s"}`);
@@ -318,8 +365,8 @@ function faltantes(campos: number, fotos: number) {
   return `Faltan ${partes.join(" y ")}`;
 }
 
-/** Pantalla de cierre según cómo salió la revisión. */
-function Cierre({ terminada, onVolver }: { terminada: RevisionTerminada; onVolver: () => void }) {
+/** Pantalla de cierre según cómo salió la revisión. cambios es null si no hubo salida con qué comparar. */
+function Cierre({ terminada, cambios, onVolver }: { terminada: RevisionTerminada; cambios: number | null; onVolver: () => void }) {
   const accion = { texto: "Volver a revisiones", onClick: onVolver };
 
   if (terminada.resultado === "REQUIERE_MANTENIMIENTO") {
@@ -342,11 +389,17 @@ function Cierre({ terminada, onVolver }: { terminada: RevisionTerminada; onVolve
       />
     );
   }
+  const comparacion =
+    cambios === null
+      ? ""
+      : cambios === 0
+        ? "No hubo cambios respecto a la salida. "
+        : `Hay ${cambios === 1 ? "1 cambio" : `${cambios} cambios`} respecto a la salida. `;
   return (
     <Resultado
       tipo="exito"
-      titulo={`${terminada.unidad} revisado`}
-      texto="El equipo regresó y quedó fuera de la renta."
+      titulo="Regreso registrado"
+      texto={`${comparacion}${terminada.unidad} regresó y quedó fuera de la renta.`}
       accion={accion}
     />
   );

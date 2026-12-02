@@ -45,4 +45,5 @@ export interface Renta {
   telefonoContacto: string;
   estado: EstadoRenta;
   equipos: EquipoRenta[];
+  tieneCobro: boolean;
 }

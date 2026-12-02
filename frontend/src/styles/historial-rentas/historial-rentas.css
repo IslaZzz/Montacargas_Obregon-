@@ -1,0 +1,151 @@
+/* Historial de rentas (OHU-22). Reutiliza .operacion (tabla y filtros) y .equipos-resumen (panel derecho) */
+
+.historial-rentas .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Título a la izquierda y filtros a la derecha, como en Figma */
+.historial-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.historial-filtros {
+  flex-wrap: wrap;
+}
+.historial-orden {
+  min-width: 260px;
+}
+.historial-conteo {
+  margin: 0;
+  min-height: 1.4em;
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+
+/* Celdas */
+.historial-estado {
+  display: block;
+  margin-top: 6px;
+}
+.historial-periodo {
+  display: block;
+  max-width: 260px;
+}
+.historial-equipos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+
+/* Panel derecho */
+.historial-resumen-nota {
+  margin: 0;
+  padding: 12px 28px 0;
+  font-size: 14px;
+  color: var(--tertiary-mineral-blue);
+}
+.historial-resumen-error {
+  margin: 0;
+  padding: 24px 28px;
+  color: var(--warning-red-outline);
+}
+.historial-reportes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 20px 28px 28px;
+}
+.historial-reportes h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font:
+    500 18px "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.historial-reportes .btn {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.historial-reportes .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.historial-reportes .historial-resumen-nota {
+  padding: 0;
+}
+
+/* Solo aparece en la hoja impresa */
+.historial-solo-impresion {
+  display: none;
+}
+
+/* ===== Impresión =====
+   Todo va debajo de .imprimiendo-historial, que la pantalla pone en <html> solo al imprimir,
+   así no cambia cómo se imprimen las demás pantallas */
+@media print {
+  .imprimiendo-historial {
+    zoom: 1;
+  }
+  .imprimiendo-historial body,
+  .imprimiendo-historial .app {
+    background: #fff;
+  }
+  .imprimiendo-historial .menu,
+  .imprimiendo-historial .menu-fondo,
+  .imprimiendo-historial .encabezado,
+  .imprimiendo-historial .historial-no-imprimir {
+    display: none !important;
+  }
+  .imprimiendo-historial .principal {
+    margin-left: 0;
+    min-height: 0;
+  }
+  .imprimiendo-historial .historial-rentas {
+    display: block;
+  }
+  .imprimiendo-historial .historial-rentas .pagina {
+    padding: 0;
+  }
+  .imprimiendo-historial .historial-solo-impresion {
+    display: block;
+    margin: 0 0 12px;
+    font-size: 12px;
+  }
+  .imprimiendo-historial .historial-rentas .table-container {
+    overflow: visible;
+    border: 0;
+  }
+  .imprimiendo-historial .historial-rentas .data-table tr {
+    break-inside: avoid;
+  }
+  .imprimiendo-historial .historial-rentas .data-table th,
+  .imprimiendo-historial .historial-rentas .data-table td {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .imprimiendo-historial .historial-rentas .celda-principal {
+    font-size: 13px;
+  }
+}
+
+/* Celular */
+@media (max-width: 700px) {
+  .historial-orden {
+    min-width: 0;
+    width: 100%;
+  }
+}

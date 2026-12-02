@@ -8,6 +8,7 @@ interface ModalProps {
   onCerrar: () => void;
   // Botones de abajo, por ejemplo Cancelar y Guardar
   acciones?: ReactNode;
+  className?: string;
   children: ReactNode;
 }
 
@@ -18,6 +19,7 @@ export default function Modal({
   subtitulo,
   onCerrar,
   acciones,
+  className = "",
   children,
 }: ModalProps) {
   const idTitulo = useId();
@@ -52,7 +54,7 @@ export default function Modal({
       }}
     >
       <div
-        className="modal"
+        className={`modal ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={idTitulo}

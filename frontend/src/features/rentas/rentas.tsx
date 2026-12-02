@@ -82,7 +82,7 @@ function obtenerEstadoChip(estado: Renta["estado"]) {
   const estados = {
     PROGRAMADA: "programado",
     EN_CURSO: "en-curso",
-    CERRADA: "finalizado",
+    CERRADA: "cerrada",
     CANCELADA: "cancelado",
   } as const;
   return estados[estado];
@@ -203,7 +203,12 @@ export default function Rentas() {
     },
     {
       header: "Estado",
-      accessor: (r) => <Chip category="renta" status={obtenerEstadoChip(r.estado)} />,
+      accessor: (r) => (
+        <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "6px" }}>
+          <Chip category="renta" status={obtenerEstadoChip(r.estado)} />
+          {r.tieneCobro && <Chip category="renta" status="cobro-registrado" />}
+        </span>
+      ),
     },
     {
       header: "Acciones",

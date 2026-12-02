@@ -13,6 +13,8 @@ import mx.montacargasobregon.backend.avisos.modelo.AvisoOperacion;
 import mx.montacargasobregon.backend.avisos.modelo.TipoAvisoOperacion;
 import mx.montacargasobregon.backend.avisos.repositorio.AvisoOperacionRepository;
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
+import mx.montacargasobregon.backend.mantenimientos.modelo.Mantenimiento;
+import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.rentas.modelo.FaseEquipoRenta;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
@@ -23,7 +25,8 @@ import mx.montacargasobregon.backend.usuarios.repositorio.UsuarioRepository;
 
 /**
  * Avisos de la operación. La oficina (cada auxiliar activo) se entera de cómo van los traslados,
- * y el operador se entera cuando le quitan una tarea. Cada destinatario marca los suyos como leídos.
+ * de las tareas de mantenimiento que el mecánico no pudo completar y de las rentas canceladas.
+ * El operador se entera cuando le quitan o le cancelan una tarea. Cada destinatario marca los suyos como leídos.
  */
 @Service
 public class AvisoOperacionService {
@@ -78,6 +81,18 @@ public class AvisoOperacionService {
                 "Ya no está en tu lista. Renta " + traslado.getRenta().getFolio() + ", "
                         + cliente(traslado.getRenta().getCliente()) + ".",
                 traslado.getRenta(), LocalDateTime.now()));
+    }
+
+    // ---- lo que pasa en el taller (se llama desde los mantenimientos del mecánico) ----
+
+    /** OHU19: el mecánico no pudo completar una tarea; la oficina tiene que resolverlo. */
+    @Transactional
+    public void tareaNoCompletada(Mantenimiento mantenimiento, TareaMantenimiento tarea, String mensaje) {
+        Renta renta = mantenimiento.getRevision() == null ? null : mantenimiento.getRevision().getEquipoRenta().getRenta();
+        String detalle = mecanico(mantenimiento) + " no pudo completar \"" + tarea.getTitulo() + "\": " + mensaje;
+        avisarOficina(TipoAvisoOperacion.TAREA_NO_COMPLETADA, renta,
+                "No se pudo completar una tarea: " + mantenimiento.getEquipo().getNumeroUnidad(),
+                detalle.length() <= 300 ? detalle : detalle.substring(0, 297) + "...");
     }
 
     // ---- cancelación (la llama comercial) ----
@@ -145,6 +160,7 @@ public class AvisoOperacionService {
         avisarOficina(tipo, traslado.getRenta(), titulo, detalle);
     }
 
+    /** Igual, para lo que no viene de un traslado. La renta puede ser null (un mantenimiento sin renta). */
     private void avisarOficina(TipoAvisoOperacion tipo, Renta renta, String titulo, String detalle) {
         LocalDateTime ahora = LocalDateTime.now();
         List<AvisoOperacion> nuevos = usuarios.findAll().stream()
@@ -162,6 +178,11 @@ public class AvisoOperacionService {
     private static String operador(Traslado traslado) {
         Personal p = traslado.getResponsable();
         return p == null ? "El operador" : (p.getNombres() + " " + p.getApellidoPaterno()).trim();
+    }
+
+    private static String mecanico(Mantenimiento mantenimiento) {
+        Personal p = mantenimiento.getMecanico();
+        return p == null ? "El mecánico" : (p.getNombres() + " " + p.getApellidoPaterno()).trim();
     }
 
     private static String equipos(Renta renta) {
