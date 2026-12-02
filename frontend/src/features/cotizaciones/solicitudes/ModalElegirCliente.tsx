@@ -69,7 +69,7 @@ export default function ModalElegirCliente({
       subtitulo={
         sinCoincidencias
           ? "No encontramos clientes registrados con estos datos."
-          : "Estos clientes se parecen a quien mandó la solicitud. Elige uno; nunca se enlaza solo."
+          : "Estos clientes se parecen a quien mandó la solicitud. Elige uno; nunca se enlaza solo. Si ninguno es el cliente, puedes registrar uno nuevo."
       }
       onCerrar={onCerrar}
       acciones={
@@ -99,6 +99,23 @@ export default function ModalElegirCliente({
           <div>
             <strong>Cliente registrado</strong>
             <p>Ya está elegido para esta solicitud.</p>
+          </div>
+        </div>
+      )}
+
+      {sinCoincidencias && (
+        <div className="aviso-info" role="note">
+          <span className="material-symbols-rounded">info</span>
+          <div>
+            <strong>Este cliente aún no está registrado</strong>
+            <p>
+              Pulsa «Registrar cliente nuevo»: el nombre, los apellidos, la
+              empresa, el teléfono y el correo de la solicitud se cargarán
+              solos. Lo que falte, como la razón social, la dirección fiscal y el contacto de obra,
+              pídelo al cliente por teléfono al{" "}
+              {formatoTelefono(solicitud.telefono)} o por correo a{" "}
+              {solicitud.correo}.
+            </p>
           </div>
         </div>
       )}

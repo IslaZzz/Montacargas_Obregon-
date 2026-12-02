@@ -7,6 +7,7 @@ import { registrarCliente } from "./clientesApi";
 import { ErrorApi } from "../../services/apiClient";
 import { useTitulo } from "../../hooks/useTitulo";
 import { Button } from "../../components/buttons";
+import { formatoTelefono } from "../../utils/formato";
 import type { DatosSolicitudParaCliente } from "../cotizaciones/solicitudes/solicitudesTypes";
 
 // Razón social en blanco
@@ -49,8 +50,8 @@ export default function RegistrarCliente() {
   // Datos de contacto
   const [contacto, setContacto] = useState({
     nombre: solicitud?.nombre ?? "",
-    apellidoPaterno: "",
-    apellidoMaterno: "",
+    apellidoPaterno: solicitud?.apellidoPaterno ?? "",
+    apellidoMaterno: solicitud?.apellidoMaterno ?? "",
     empresa: solicitud?.empresa ?? "",
     telefono: soloDigitos(solicitud?.telefono ?? "", 10),
     correo: solicitud?.correo ?? "",
@@ -207,6 +208,22 @@ export default function RegistrarCliente() {
             ? `Datos tomados de la solicitud ${solicitud.folio}. Completa el cliente y su razón social; al guardar regresas a la solicitud con este cliente elegido.`
             : 'Llena los datos y presiona "Guardar cliente". Los campos marcados con (obligatorio) no pueden quedar vacíos.'}
         </p>
+
+        {/* Aviso para el auxiliar cuando viene de una solicitud */}
+        {solicitud && (
+          <div className="aviso-info" role="note">
+            <span className="material-symbols-rounded">info</span>
+            <div>
+              <strong>Faltan datos que la solicitud no trae</strong>
+              <p>
+                Debes completar la razón social, el RFC y la dirección fiscal.
+                Si el cliente aún no los ha dado, pídeselos por teléfono al{" "}
+                {formatoTelefono(solicitud.telefono)} o por correo a{" "}
+                {solicitud.correo}.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Aviso de error */}
         {(total > 0 || mensajeServidor) && (
