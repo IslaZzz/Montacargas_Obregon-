@@ -5,6 +5,7 @@ import MenuUsuario from "../features/sesion/MenuUsuario";
 import { useSesion } from "../features/sesion/useSesion";
 import { esGerencia, puesto, rolMenu } from "../features/sesion/sesionUtils";
 import { useAutorizacionesPendientes } from "../features/cotizaciones/autorizaciones/useAutorizacionesPendientes";
+import { useSolicitudesNuevas } from "../features/cotizaciones/solicitudes/useSolicitudesNuevas";
 import { useState } from "react";
 
 export default function AppLayout() {
@@ -14,6 +15,9 @@ export default function AppLayout() {
 
   // Solicitudes de descuento por responder: solo se consultan si el usuario es de gerencia
   const pendientes = useAutorizacionesPendientes(sesion != null && esGerencia(sesion.rol));
+
+  // Solicitudes de cotización en «Nueva», para el contador del menú
+  const solicitudesNuevas = useSolicitudesNuevas();
 
   // RutaProtegida ya revisó que haya sesión
   if (!sesion) return null;
@@ -28,7 +32,7 @@ export default function AppLayout() {
         abierto={menuAbierto}
         onCerrar={() => setMenuAbierto(false)}
         onCerrarSesion={salir}
-        contadores={{ "/autorizaciones": pendientes }}
+        contadores={{ "/autorizaciones": pendientes, "/solicitudes": solicitudesNuevas }}
       />
 
       {/* Fondo oscuro que cierra el menú al tocarlo */}
