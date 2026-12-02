@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../../components/buttons";
 import { formatoFechaHora } from "../../../utils/formato";
 import { textoDias } from "../cotizacionesUtils";
-import { listarEquiposOperativos } from "./nuevaCotizacionApi";
+import { listarEquiposEnRenta, listarEquiposOperativos } from "./nuevaCotizacionApi";
 import type { BorradorCotizacion, EquipoCatalogo } from "./nuevaCotizacionTypes";
 import { aCentavos, calcularDias, calcularTotales, enPesos, fechaHoraIso, importeCentavos } from "./calculo";
 
@@ -13,35 +13,38 @@ interface Props {
 
 const TODAS = "Todas";
 
-function useEquiposOperativos() {
+function useEquiposOperativos(desde: string, hasta: string) {
   const [equipos, setEquipos] = useState<EquipoCatalogo[]>([]);
+  const [enRenta, setEnRenta] = useState<Set<number>>(new Set());
   const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
 
   useEffect(() => {
     let vigente = true;
-    listarEquiposOperativos()
-      .then((lista) => {
+    Promise.all([listarEquiposOperativos(), listarEquiposEnRenta(desde, hasta)])
+      .then(([lista, ocupados]) => {
         if (!vigente) return;
         setEquipos(lista);
+        setEnRenta(new Set(ocupados));
         setEstado("listo");
       })
       .catch(() => vigente && setEstado("error"));
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [desde, hasta]);
 
-  return { equipos, estado };
+  return { equipos, enRenta, estado };
 }
 
 const tarifaPorDia = (e: EquipoCatalogo) => enPesos(aCentavos(e.modelo.tarifaDia));
 
 export default function PasoEquipos({ borrador, cambiar }: Props) {
-  const { equipos, estado } = useEquiposOperativos();
+  const { equipos, enRenta, estado } = useEquiposOperativos(borrador.fechaEntrega, borrador.fechaRecoleccion);
   const [categoria, setCategoria] = useState(TODAS);
 
   const categorias = useMemo(() => [TODAS, ...new Set(equipos.map((e) => e.modelo.categoria))], [equipos]);
-  const visibles = categoria === TODAS ? equipos : equipos.filter((e) => e.modelo.categoria === categoria);
+  const libres = equipos.filter((e) => !enRenta.has(e.id));
+  const visibles = categoria === TODAS ? libres : libres.filter((e) => e.modelo.categoria === categoria);
   const elegidos = new Set(borrador.equipos.map((e) => e.id));
 
   const dias = calcularDias(borrador.fechaEntrega, borrador.fechaRecoleccion) ?? 0;
@@ -101,6 +104,12 @@ export default function PasoEquipos({ borrador, cambiar }: Props) {
             <div>
               <strong>{e.numeroUnidad} · {e.modelo.nombre}</strong>
               <span>{textoDias(dias)} × {tarifaPorDia(e)} = {enPesos(importes[i])}</span>
+              {enRenta.has(e.id) && (
+                <span className="equipo-aviso equipo-bloqueado">
+                  <span className="material-symbols-rounded" aria-hidden="true">lock</span>
+                  Bloqueado: ya lo apartó otro contrato en estas fechas
+                </span>
+              )}
             </div>
             <Button type="button" variant="tertiary" onClick={() => quitar(e.id)}
               aria-label={`Quitar ${e.numeroUnidad}`}>

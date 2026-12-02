@@ -41,10 +41,7 @@ public class DisponibilidadService {
 
     @Transactional(readOnly = true)
     public DisponibilidadResponse consultar(Long categoriaId, Long etiquetaId, LocalDate desde, LocalDate hasta) {
-        if (hasta.isBefore(desde)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "La fecha final no puede ser anterior a la inicial.");
-        }
+        revisarRango(desde, hasta);
 
         // Se deja 1 día de margen antes y después
         LocalDate inicioMargen = desde.minusDays(1);
@@ -85,6 +82,19 @@ public class DisponibilidadService {
             return Set.of();
         }
         return new HashSet<>(repositorio.idsEnRentas(equipoIds, FASES_TERMINADAS, RENTAS_ACTIVAS, desde, hasta));
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> enRenta(LocalDate desde, LocalDate hasta) {
+        revisarRango(desde, hasta);
+        return new HashSet<>(repositorio.idsEnRentasEntre(FASES_TERMINADAS, RENTAS_ACTIVAS, desde, hasta));
+    }
+
+    private static void revisarRango(LocalDate desde, LocalDate hasta) {
+        if (hasta.isBefore(desde)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La fecha final no puede ser anterior a la inicial.");
+        }
     }
 
     /**

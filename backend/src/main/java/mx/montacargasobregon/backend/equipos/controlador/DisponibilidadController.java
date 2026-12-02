@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.equipos.controlador;
 import java.time.LocalDate;
+import java.util.Set;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,5 +28,12 @@ public class DisponibilidadController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         return servicio.consultar(categoriaId, etiquetaId, desde, hasta);
+    }
+
+    @GetMapping("/disponibilidad/en-renta")
+    public Set<Long> enRenta(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+        return servicio.enRenta(desde, hasta);
     }
 }

@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,7 @@ import mx.montacargasobregon.backend.cotizaciones.modelo.EquipoCotizacion;
 import mx.montacargasobregon.backend.cotizaciones.repositorio.CotizacionRepository;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.equipos.servicio.EquipoService;
 
 @Service
@@ -32,12 +35,14 @@ public class CrearCotizacionService {
     private final CotizacionRepository repositorio;
     private final ClienteService clienteService;
     private final EquipoService equipoService;
+    private final DisponibilidadService disponibilidad;
 
     public CrearCotizacionService(CotizacionRepository repositorio, ClienteService clienteService,
-                                  EquipoService equipoService) {
+                                  EquipoService equipoService, DisponibilidadService disponibilidad) {
         this.repositorio = repositorio;
         this.clienteService = clienteService;
         this.equipoService = equipoService;
+        this.disponibilidad = disponibilidad;
     }
 
     @Transactional
@@ -66,8 +71,9 @@ public class CrearCotizacionService {
     List<EquipoCotizacion> cotizarEquipos(LocalDateTime entrega, LocalDateTime recoleccion, List<Long> equipoIds) {
         int dias = diasDeRenta(entrega, recoleccion);
         validarSinRepetidos(equipoIds);
-        return equipoIds.stream()
-                .map(this::equipoRentable)
+        List<Equipo> equipos = equipoIds.stream().map(this::equipoRentable).toList();
+        validarLibres(equipos, entrega, recoleccion);
+        return equipos.stream()
                 .map(equipo -> equipoCotizado(equipo, dias))
                 .toList();
     }
@@ -117,6 +123,20 @@ public class CrearCotizacionService {
                     "El equipo " + equipo.getNumeroUnidad() + " no está disponible para rentar");
         }
         return equipo;
+    }
+
+    private void validarLibres(List<Equipo> equipos, LocalDateTime entrega, LocalDateTime recoleccion) {
+        Set<Long> enRenta = disponibilidad.enRenta(equipos.stream().map(Equipo::getId).toList(),
+                entrega.toLocalDate(), recoleccion.toLocalDate());
+        if (enRenta.isEmpty()) {
+            return;
+        }
+        String unidades = equipos.stream()
+                .filter(e -> enRenta.contains(e.getId()))
+                .map(Equipo::getNumeroUnidad)
+                .collect(Collectors.joining(", "));
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Otro contrato ya apartó en esas fechas: " + unidades + ". Quita esos equipos o cambia las fechas.");
     }
 
     private static EquipoCotizacion equipoCotizado(Equipo equipo, int dias) {
