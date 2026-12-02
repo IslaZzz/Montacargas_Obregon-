@@ -21,7 +21,7 @@ public record SolicitudResumenResponse(
 
     public static SolicitudResumenResponse de(SolicitudCotizacion s) {
         return new SolicitudResumenResponse(
-                s.getId(), s.getFolio(), s.getNombre(), s.getEmpresa(),
+                s.getId(), s.getFolio(), s.getNombreCompleto(), s.getEmpresa(),
                 s.getFechaHoraEntrega(), s.getFechaHoraRecoleccion(),
                 s.getEquipos().stream()
                         .map(e -> new Equipo(e.getCategoria().getNombre(), e.getCantidad()))

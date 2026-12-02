@@ -32,9 +32,9 @@ public class SolicitudCotizacionService {
     private final ClienteRepository clientes;
 
     public SolicitudCotizacionService(SolicitudCotizacionRepository repositorio,
-                                      CategoriaRepository categorias,
-                                      DisponibilidadService disponibilidad,
-                                      ClienteRepository clientes) {
+            CategoriaRepository categorias,
+            DisponibilidadService disponibilidad,
+            ClienteRepository clientes) {
         this.repositorio = repositorio;
         this.categorias = categorias;
         this.disponibilidad = disponibilidad;
@@ -57,7 +57,8 @@ public class SolicitudCotizacionService {
 
         SolicitudCotizacion solicitud = new SolicitudCotizacion(
                 siguienteFolio(),
-                datos.nombre().trim(), datos.empresa().trim(), datos.telefono(), datos.correo().trim(),
+                datos.nombre().trim(), datos.apellidoPaterno().trim(), sinVacio(datos.apellidoMaterno()),
+                datos.empresa().trim(), datos.telefono(), datos.correo().trim(),
                 direccionEntrega(datos.direccionEntrega()),
                 datos.fechaHoraEntrega(), datos.fechaHoraRecoleccion());
 
@@ -88,7 +89,9 @@ public class SolicitudCotizacionService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Solicitud no encontrada"));
     }
 
-    /** Solo una solicitud Nueva se puede convertir o descartar; si no, responde 409. */
+    /**
+     * Solo una solicitud Nueva se puede convertir o descartar; si no, responde 409.
+     */
     @Transactional(readOnly = true)
     public SolicitudCotizacion obtenerNueva(Long id) {
         SolicitudCotizacion solicitud = obtener(id);
@@ -98,7 +101,10 @@ public class SolicitudCotizacionService {
         return solicitud;
     }
 
-    /** Clientes registrados que coinciden por correo, teléfono o empresa. Nunca se enlaza uno solo. */
+    /**
+     * Clientes registrados que coinciden por correo, teléfono o empresa. Nunca se
+     * enlaza uno solo.
+     */
     @Transactional(readOnly = true)
     public List<Cliente> candidatos(SolicitudCotizacion solicitud) {
         return clientes.candidatos(solicitud.getCorreo(), solicitud.getTelefono(), solicitud.getEmpresa());
@@ -144,5 +150,10 @@ public class SolicitudCotizacionService {
 
     private String siguienteFolio() {
         return String.format("SOL-%04d", repositorio.ultimoId() + 1);
+    }
+
+    // El apellido materno es opcional: si llega vacío se guarda como nulo
+    private static String sinVacio(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.trim();
     }
 }

@@ -10,6 +10,8 @@ public record SolicitudResponse(
         String folio,
         String estado,
         String nombre,
+        String apellidoPaterno,
+        String apellidoMaterno,
         String empresa,
         String telefono,
         String correo,
@@ -37,6 +39,7 @@ public record SolicitudResponse(
                 d.getEstado(), d.getCodigoPostal());
         var cotizacion = s.getCotizacion();
         return new SolicitudResponse(s.getId(), s.getFolio(), s.getEstado().name(), s.getNombre(),
+                s.getApellidoPaterno(), s.getApellidoMaterno(),
                 s.getEmpresa(), s.getTelefono(), s.getCorreo(), direccion, equipos,
                 s.getFechaHoraEntrega(), s.getFechaHoraRecoleccion(),
                 s.getMotivoDescarte() == null ? null : s.getMotivoDescarte().name(),

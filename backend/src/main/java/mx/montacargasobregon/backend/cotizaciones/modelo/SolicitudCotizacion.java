@@ -39,6 +39,13 @@ public class SolicitudCotizacion {
     @Column(nullable = false, length = 100)
     private String nombre;
 
+    @Column(name = "apellido_paterno", nullable = false, length = 50)
+    private String apellidoPaterno;
+
+    // Opcional: no todas las personas tienen apellido materno
+    @Column(name = "apellido_materno", length = 50)
+    private String apellidoMaterno;
+
     @Column(nullable = false, length = 150)
     private String empresa;
 
@@ -70,7 +77,7 @@ public class SolicitudCotizacion {
     @OneToMany(mappedBy = "solicitud", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true)
     private List<EquipoSolicitudCotizacion> equipos = new ArrayList<>();
 
-     @Enumerated(EnumType.STRING)
+    @Enumerated(EnumType.STRING)
     @Column(name = "motivo_descarte", length = 20)
     private MotivoDescarte motivoDescarte;
 
@@ -80,11 +87,14 @@ public class SolicitudCotizacion {
     private Cotizacion cotizacion;
 
     /** Toda solicitud nueva entra con estado «Nueva». Los equipos se agregan con agregarEquipo. */
-    public SolicitudCotizacion(String folio, String nombre, String empresa, String telefono, String correo,
+    public SolicitudCotizacion(String folio, String nombre, String apellidoPaterno, String apellidoMaterno,
+                               String empresa, String telefono, String correo,
                                DatosDireccion direccionEntrega,
                                LocalDateTime fechaHoraEntrega, LocalDateTime fechaHoraRecoleccion) {
         this.folio = folio;
         this.nombre = nombre;
+        this.apellidoPaterno = apellidoPaterno;
+        this.apellidoMaterno = apellidoMaterno;
         this.empresa = empresa;
         this.telefono = telefono;
         this.correo = correo;
@@ -93,6 +103,13 @@ public class SolicitudCotizacion {
         this.fechaHoraRecoleccion = fechaHoraRecoleccion;
         this.estado = EstadoSolicitud.NUEVA;
         this.fechaCreacion = LocalDateTime.now(Cotizacion.ZONA_HORARIA);
+    }
+
+    /** Nombre, apellido paterno y, si lo hay, apellido materno. */
+    public String getNombreCompleto() {
+        return apellidoMaterno == null
+                ? nombre + " " + apellidoPaterno
+                : nombre + " " + apellidoPaterno + " " + apellidoMaterno;
     }
 
     public void agregarEquipo(Categoria categoria, int cantidad) {
