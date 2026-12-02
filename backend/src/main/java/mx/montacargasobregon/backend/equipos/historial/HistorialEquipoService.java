@@ -163,6 +163,7 @@ public class HistorialEquipoService {
             EventoMantenimiento evento = new EventoMantenimiento(m.getId(), m.getTipo().name(), m.getEstado().name(),
                     m.getDescripcionFalla(), trabajo.isEmpty() ? null : trabajo,
                     nombre(m.getMecanico()), nombre(m.getReportadoPor()),
+                    m.getRevision() == null ? null : m.getRevision().getTipo().name(),
                     deLaRenta == null ? null : deLaRenta.getId(), deLaRenta == null ? null : deLaRenta.getFolio(),
                     m.getFechaFin());
             return new Evento(TipoEvento.MANTENIMIENTO, m.getFechaReporte(), null, evento, null);

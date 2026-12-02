@@ -35,12 +35,13 @@ public record HistorialEquipoResponse(Long id, String numeroUnidad, String equip
     /**
      * @param motivo      la falla reportada o el motivo del mantenimiento
      * @param trabajo     lo que hizo el mecánico en las tareas atendidas; null si todavía nada
-     * @param rentaFolio  la renta cuya revisión de devolución lo pidió; null si se reportó aparte
+     * @param revision    SALIDA o ENTRADA: la revisión que lo pidió y dejó el equipo en mantenimiento; null si no
+     * @param rentaFolio  la renta de esa revisión; null si se reportó aparte
      * @param terminado   cuándo lo terminó el mecánico; null si no ha terminado
      */
     public record EventoMantenimiento(Long id, String tipo, String estado, String motivo, String trabajo,
-                                      String mecanico, String reportadoPor, Long rentaId, String rentaFolio,
-                                      LocalDateTime terminado) {
+                                      String mecanico, String reportadoPor, String revision, Long rentaId,
+                                      String rentaFolio, LocalDateTime terminado) {
     }
 
     /**

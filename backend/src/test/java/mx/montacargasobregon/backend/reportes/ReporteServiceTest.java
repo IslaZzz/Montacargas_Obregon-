@@ -29,6 +29,7 @@ import mx.montacargasobregon.backend.equipos.modelo.Modelo;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.reportes.ReporteEquipos.PorCategoria;
 import mx.montacargasobregon.backend.reportes.ReporteRepository.RentaDelPeriodo;
+import mx.montacargasobregon.backend.reportes.ReporteRepository.RentasDeEquipo;
 
 @ExtendWith(MockitoExtension.class)
 class ReporteServiceTest {
@@ -145,6 +146,22 @@ class ReporteServiceTest {
         assertEquals(new ReporteRentas.PorMes("2026-05", "may 2026", 1), r.porMes().get(0));
         assertEquals(new ReporteRentas.PorMes("2026-08", "ago 2026", 0), r.porMes().get(3));
         assertEquals(new ReporteRentas.PorMes("2026-10", "oct 2026", 3), r.porMes().get(5));
+        // Sin rentas por equipo no hay equipo más rentado
+        assertNull(r.masRentado());
+    }
+
+    @Test
+    void elEquipoMasRentadoEsElPrimeroYSeCuentanLosEmpatados() {
+        when(repositorio.rentasEntre(any(), any())).thenReturn(List.of());
+        when(repositorio.iniciosDeRentaEntre(any(), any())).thenReturn(List.of());
+        when(repositorio.rentasPorEquipoEntre(OCTUBRE.desde(), OCTUBRE.hasta())).thenReturn(List.of(
+                new RentasDeEquipo("MC-07", "Toyota", "8FGU25", 3),
+                new RentasDeEquipo("MC-11", "Toyota", "8FBE30", 3),
+                new RentasDeEquipo("GR-02", "Genie", "GTH", 1)));
+
+        ReporteRentas r = servicio.rentas(OCTUBRE);
+
+        assertEquals(new ReporteRentas.EquipoMasRentado("MC-07", "Toyota 8FGU25", 3, 1), r.masRentado());
     }
 
     @Test

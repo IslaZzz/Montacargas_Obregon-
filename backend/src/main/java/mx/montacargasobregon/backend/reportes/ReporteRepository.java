@@ -24,6 +24,10 @@ public interface ReporteRepository extends Repository<Renta, Long> {
     record RentaDelPeriodo(EstadoRenta estado, LocalDate fechaInicio) {
     }
 
+    /** Un equipo y en cuántas rentas del periodo estuvo. */
+    record RentasDeEquipo(String numeroUnidad, String marca, String modelo, long rentas) {
+    }
+
     // Equipos que estuvieron en alguna renta (no cancelada) que toca el periodo, aunque sea un día
     @Query("""
         select distinct er.equipo.id from EquipoRenta er
@@ -61,6 +65,21 @@ public interface ReporteRepository extends Repository<Renta, Long> {
         where r.fechaInicio <= :hasta and r.fechaFin >= :desde
         """)
     List<RentaDelPeriodo> rentasEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    // Cuántas rentas (no canceladas) del periodo tuvo cada equipo, de más a menos; los quitados de la renta no cuentan
+    @Query("""
+        select new mx.montacargasobregon.backend.reportes.ReporteRepository$RentasDeEquipo(
+                   e.numeroUnidad, e.modelo.marca, e.modelo.nombre, count(distinct r.id))
+        from EquipoRenta er
+        join er.renta r
+        join er.equipo e
+        where r.estado <> mx.montacargasobregon.backend.rentas.modelo.EstadoRenta.CANCELADA
+          and er.fase <> mx.montacargasobregon.backend.rentas.modelo.FaseEquipoRenta.CANCELADO
+          and r.fechaInicio <= :hasta and r.fechaFin >= :desde
+        group by e.id, e.numeroUnidad, e.modelo.marca, e.modelo.nombre
+        order by count(distinct r.id) desc, e.numeroUnidad
+        """)
+    List<RentasDeEquipo> rentasPorEquipoEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
     // Fechas de inicio de las rentas no canceladas que empiezan dentro del rango, para la gráfica por mes
     @Query("""

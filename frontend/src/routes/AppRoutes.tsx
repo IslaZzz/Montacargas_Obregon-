@@ -111,6 +111,8 @@ export default function AppRoutes() {
 
         {/* Historial de rentas (OHU-22) */}
         <Route path="/historial-rentas" element={<HistorialRentas />} />
+        {/* Reportes de rentas y de equipos (OHU-23), desde el Historial de rentas */}
+        <Route path="/historial-rentas/reportes/:tipo" element={<GenerarReporte />} />
 
         {/* Carta responsiva. Provisional hasta que exista el detalle de la renta (OHU-03) */}
         <Route path="/rentas/:id/carta" element={<CartaRenta />} />
@@ -121,8 +123,9 @@ export default function AppRoutes() {
 
         {/* Equipos */}
         <Route path="/equipos" element={<ConsultarEquipos />} />
-        {/* Ficha del equipo (OHU-21) */}
+        {/* Ficha e historial de un equipo (OHU-21) */}
         <Route path="/equipos/:id" element={<FichaEquipo />} />
+        <Route path="/equipos/:id/historial" element={<HistorialEquipo />} />
 
         {/* Disponibilidad */}
         <Route path="/disponibilidad" element={<Disponibilidad />} />
@@ -147,12 +150,6 @@ export default function AppRoutes() {
           {/* Autorizar descuento */}
           <Route path="/autorizaciones" element={<AutorizacionesLista />} />
           <Route path="/autorizaciones/:id" element={<DetalleAutorizacion />} />
-
-          {/* Reportes de rentas y de equipos (OHU-23), desde el Historial de rentas */}
-          <Route path="/historial-rentas/reportes/:tipo" element={<GenerarReporte />} />
-
-          {/* Historial de un equipo (OHU-21), desde su ficha */}
-          <Route path="/equipos/:id/historial" element={<HistorialEquipo />} />
 
           <Route path="/ingresos" />
         </Route>

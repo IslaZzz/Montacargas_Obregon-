@@ -142,6 +142,25 @@ class HistorialEquipoServiceTest {
         assertEquals("Cambio de aceite", elMantenimiento.motivo());
         assertEquals("Cambió aceite y filtros", elMantenimiento.trabajo());
         assertEquals("Manuel Romo", elMantenimiento.mecanico());
+        assertNull(elMantenimiento.revision());
+    }
+
+    @Test
+    void unMantenimientoDiceQueRevisionLoPidio() {
+        Renta renta = renta(22L, "R-1050", "Constructora Yaqui", EstadoRenta.PROGRAMADA,
+                LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 20));
+        EquipoRenta enRenta = equipoRenta(102L, renta);
+        Revision salida = revision(enRenta, TipoRevision.SALIDA, ResultadoRevision.REQUIERE_MANTENIMIENTO,
+                LocalDateTime.of(2026, 12, 8, 10, 0), null, List.of());
+        Mantenimiento correctivo = mantenimiento(TipoMantenimiento.CORRECTIVO, "Fuga de aceite",
+                LocalDateTime.of(2026, 12, 8, 11, 0), null);
+        when(correctivo.getRevision()).thenReturn(salida);
+        when(repositorio.mantenimientosDelEquipo(ID)).thenReturn(List.of(correctivo));
+
+        var elMantenimiento = servicio.historial(ID).eventos().get(0).mantenimiento();
+
+        assertEquals("SALIDA", elMantenimiento.revision());
+        assertEquals("R-1050", elMantenimiento.rentaFolio());
     }
 
     @Test
