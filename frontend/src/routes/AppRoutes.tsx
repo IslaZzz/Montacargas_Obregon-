@@ -30,6 +30,7 @@ import FichaEquipo from "../features/equipos/historial/FichaEquipo";
 import HistorialEquipo from "../features/equipos/historial/HistorialEquipo";
 import RegistrarEquipo from "../features/equipos/registrar/RegistrarEquipo";
 import DetalleRenta from "../features/rentas/detalle/DetalleRenta";
+import EquiposRenta from "../features/rentas/detalle/EquiposRenta";
 import HistorialRentas from "../features/historial-rentas/HistorialRentas";
 import GenerarReporte from "../features/reportes/GenerarReporte";
 import DashboardTraslados from "../features/traslados/DashboardTraslados";
@@ -112,6 +113,8 @@ export default function AppRoutes() {
         {/* Detalle de renta */}
         <Route path="/rentas" element={<Rentas />} />
         <Route path="/rentas/:id" element={<DetalleRenta />} />
+        {/* Equipos de la renta (Figma), desde «Equipos» en el detalle */}
+        <Route path="/rentas/:id/equipos" element={<EquiposRenta />} />
 
         {/* Historial de rentas (OHU-22) */}
         <Route path="/historial-rentas" element={<HistorialRentas />} />

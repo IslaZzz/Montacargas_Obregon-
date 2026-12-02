@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Aviso from "../../../components/Aviso";
 import Chip from "../../../components/chips";
 import FilterRow from "../../../components/filters/filterRow";
@@ -100,6 +100,7 @@ function CambioDeEstado({ mantenimiento: m }: { mantenimiento: EventoMantenimien
 export default function HistorialEquipo() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [historial, setHistorial] = useState<Historial | null>(null);
   const [error, setError] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("all");
@@ -119,7 +120,12 @@ export default function HistorialEquipo() {
   }, [id]);
 
   const volver = (
-    <button type="button" className="ficha-volver" onClick={() => navigate(`/equipos/${id}`)}>
+    // Conserva de dónde se abrió la ficha, para que su «Volver» siga llevando ahí
+    <button
+      type="button"
+      className="ficha-volver"
+      onClick={() => navigate(`/equipos/${id}`, { state: location.state })}
+    >
       <span className="material-symbols-rounded" aria-hidden="true">
         arrow_back
       </span>

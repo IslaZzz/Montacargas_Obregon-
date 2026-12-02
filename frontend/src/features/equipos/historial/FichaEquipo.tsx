@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Aviso from "../../../components/Aviso";
 import { Button } from "../../../components/buttons";
 import { useTitulo } from "../../../hooks/useTitulo";
 import { ErrorHttp } from "../../../services/apiClient";
+import type { DesdeRenta } from "../../rentas/detalle/EquiposRenta";
 import ChipEstadoFicha from "./ChipEstadoFicha";
 import { obtenerFichaEquipo } from "./historialEquipoApi";
 import type { FichaEquipo as Ficha } from "./historialEquipoApi";
@@ -27,6 +28,8 @@ function numero(valor: string) {
 export default function FichaEquipo() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  // Si se abrió desde «Equipos de la renta», se regresa ahí
+  const desdeRenta = (useLocation().state as { desdeRenta?: DesdeRenta } | null)?.desdeRenta;
 
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState("");
@@ -45,11 +48,15 @@ export default function FichaEquipo() {
   }, [id]);
 
   const volver = (
-    <button type="button" className="ficha-volver" onClick={() => navigate("/equipos")}>
+    <button
+      type="button"
+      className="ficha-volver"
+      onClick={() => navigate(desdeRenta ? `/rentas/${desdeRenta.rentaId}/equipos` : "/equipos")}
+    >
       <span className="material-symbols-rounded" aria-hidden="true">
         arrow_back
       </span>
-      Volver a equipos
+      {desdeRenta ? `Volver a equipos de la renta ${desdeRenta.folio}` : "Volver a equipos"}
     </button>
   );
 
@@ -100,7 +107,7 @@ export default function FichaEquipo() {
         )}
 
         <div className="ficha-historial">
-          <Button type="button" variant="primary" onClick={() => navigate(`/equipos/${ficha.id}/historial`)}>
+          <Button type="button" variant="primary" onClick={() => navigate(`/equipos/${ficha.id}/historial`, { state: { desdeRenta } })}>
             <span className="material-symbols-rounded" aria-hidden="true">
               history
             </span>

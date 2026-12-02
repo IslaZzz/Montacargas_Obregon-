@@ -43,7 +43,7 @@ public record DetalleRentaResponse(
 
         /** Un equipo de la renta y en qué paso va. */
         public record EquipoDeRenta(Long id, String numeroUnidad, String equipo, String categoria,
-                        FaseEquipoRenta fase) {
+                        FaseEquipoRenta fase, String numeroSerie) {
         }
 
         /**
@@ -110,7 +110,8 @@ public record DetalleRentaResponse(
                                 equipo.getNumeroUnidad(),
                                 equipo.getModelo().getMarca() + " " + equipo.getModelo().getNombre(),
                                 equipo.getModelo().getCategoria().getNombre(),
-                                er.getFase());
+                                er.getFase(),
+                                equipo.getNumeroSerie());
         }
 
         // La empresa si la tiene; si no, el nombre de la persona

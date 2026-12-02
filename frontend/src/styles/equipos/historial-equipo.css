@@ -333,6 +333,10 @@
 @media (max-width: 1100px) {
   .ficha-equipo .equipos-resumen {
     order: 0;
+    align-self: stretch;
+  }
+  .historial-equipo .equipos-resumen {
+    align-self: stretch;
   }
 }
 

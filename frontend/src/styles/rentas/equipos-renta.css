@@ -1,0 +1,82 @@
+/* Equipos de una renta (Figma). Título, volver y panel de la derecha vienen de la ficha e historial del equipo. */
+
+.equipos-renta-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.equipos-renta-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px 8px 8px;
+  border: 1.5px solid var(--secondary-mint);
+  border-radius: 4px;
+  background: var(--off-white-background);
+}
+
+.equipos-renta-miniatura {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 46px;
+  border-radius: 6px;
+  background: #e6e7da;
+  color: var(--secondary-mint);
+}
+.equipos-renta-miniatura .material-symbols-rounded {
+  font-size: 26px;
+}
+
+.equipos-renta-datos {
+  flex: 1;
+  min-width: 0;
+}
+.equipos-renta-unidad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.equipos-renta-unidad h2 {
+  margin: 0;
+  font:
+    800 20px "Manrope",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.equipos-renta-datos p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--text-foreground);
+  overflow-wrap: anywhere;
+}
+
+/* En las pantallas angostas el resumen va después de la lista */
+@media (max-width: 1100px) {
+  .equipos-renta .equipos-resumen {
+    order: 0;
+    align-self: stretch;
+  }
+  /* El panel se acomoda en fila: el conteo y los datos ocupan cada uno todo el ancho */
+  .equipos-renta .equipos-conteo,
+  .equipos-renta .equipos-resumen dl {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .equipos-renta-tarjeta {
+    flex-wrap: wrap;
+  }
+  .equipos-renta-tarjeta .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -202,6 +202,18 @@
   padding: 16px 20px;
   color: var(--primary-teal);
 }
+/* «Equipos» abre la pantalla Equipos de la renta */
+.detalle-renta-dato-enlace {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.detalle-renta-dato-enlace:hover {
+  background: var(--selection-gray);
+}
 .detalle-renta-dato + .detalle-renta-dato {
   border-left: 1px solid var(--selection-gray);
 }
