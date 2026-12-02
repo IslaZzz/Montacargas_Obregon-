@@ -82,6 +82,8 @@ function aBorrador(c: Cotizacion, operativos: EquipoCatalogo[]): BorradorCotizac
     contactoObra: c.contactoObra,
     telefonoContacto: c.telefonoContacto,
     equipos: c.partidas.flatMap((p) => porId.get(p.equipoId) ?? []),
+    solicitudId: null,
+    pedido: null,
   };
 }
 

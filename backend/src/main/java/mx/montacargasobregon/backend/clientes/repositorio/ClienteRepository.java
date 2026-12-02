@@ -19,4 +19,15 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
            or c.telefono       like concat('%', :texto, '%')
         """)
     List<Cliente> buscar(@Param("texto") String texto);
+
+    @Query("""
+        select c from Cliente c
+        where lower(c.correo) = lower(:correo)
+           or c.telefono = :telefono
+           or lower(c.empresa) = lower(:empresa)
+        order by c.id
+        """)
+    List<Cliente> candidatos(@Param("correo") String correo,
+                             @Param("telefono") String telefono,
+                             @Param("empresa") String empresa);
 }

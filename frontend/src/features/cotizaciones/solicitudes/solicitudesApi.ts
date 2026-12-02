@@ -1,55 +1,42 @@
-import { postApi } from '../../../services/apiClient'
+import { getApi, patchApi, postApi } from "../../../services/apiClient";
+import type {
+  ClienteCandidato,
+  DatosSolicitud,
+  EstadoSolicitud,
+  MotivoDescarte,
+  Solicitud,
+  SolicitudDetalle,
+  SolicitudResumen,
+} from "./solicitudesTypes";
 
-// Una línea de la solicitud: cuántos equipos de una categoría
-export interface LineaSolicitud {
-  categoriaId: number
-  categoria: string
-  cantidad: number
-}
+// Los tipos siguen saliendo de este archivo para no tocar las pantallas públicas
+export type {
+  ConsultaCliente,
+  DatosSolicitud,
+  DireccionEntrega,
+  LineaSolicitud,
+  Solicitud,
+} from "./solicitudesTypes";
 
-// Lo que trae la consulta pública (HU-31) al abrir el formulario.
-// Las fechas van como 2026-10-12
-export interface ConsultaCliente {
-  lineas: LineaSolicitud[]
-  desde: string
-  hasta: string
-}
-
-export interface DireccionEntrega {
-  calle: string
-  numero: string
-  colonia: string
-  ciudad: string
-  estado: string
-  codigoPostal: string
-}
-
-// Lo que se envía; las fechas con hora van como 2026-10-12T09:00
-export interface DatosSolicitud {
-  nombre: string
-  empresa: string
-  telefono: string
-  correo: string
-  direccionEntrega: DireccionEntrega
-  equipos: { categoriaId: number; cantidad: number }[]
-  fechaHoraEntrega: string
-  fechaHoraRecoleccion: string
-}
-
-// Equivale a SolicitudResponse
-export interface Solicitud {
-  id: number
-  folio: string
-  estado: string
-  nombre: string
-  empresa: string
-  telefono: string
-  correo: string
-  direccionEntrega: DireccionEntrega
-  equipos: LineaSolicitud[]
-  fechaHoraEntrega: string
-  fechaHoraRecoleccion: string
-}
-
+// POST /api/solicitudes, público: el cliente envía su solicitud
 export const enviarSolicitud = (datos: DatosSolicitud) =>
-  postApi<Solicitud>('/solicitudes', datos)
+  postApi<Solicitud>("/solicitudes", datos);
+
+// GET /api/solicitudes, la más nueva primero; con estado trae solo ese
+export const listarSolicitudes = (estado?: EstadoSolicitud) =>
+  getApi<SolicitudResumen[]>(estado ? `/solicitudes?estado=${estado}` : "/solicitudes");
+
+// GET /api/solicitudes/nuevas/total, cuántas están en «Nueva»
+export const totalSolicitudesNuevas = () => getApi<number>("/solicitudes/nuevas/total");
+
+// GET /api/solicitudes/5, el detalle
+export const obtenerSolicitud = (id: number | string) =>
+  getApi<SolicitudDetalle>(`/solicitudes/${id}`);
+
+// GET /api/solicitudes/5/clientes-candidatos, responde 409 si ya no está Nueva
+export const candidatosDeSolicitud = (id: number) =>
+  getApi<ClienteCandidato[]>(`/solicitudes/${id}/clientes-candidatos`);
+
+// PATCH /api/solicitudes/5/descartar, responde 409 si ya no está Nueva
+export const descartarSolicitud = (id: number, motivo: MotivoDescarte) =>
+  patchApi<SolicitudDetalle>(`/solicitudes/${id}/descartar`, { motivo });

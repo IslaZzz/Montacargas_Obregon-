@@ -1,4 +1,10 @@
-import type { DireccionEntrega, LineaSolicitud } from './solicitudesApi'
+import type { ChipStatus } from '../../../components/chips'
+import type {
+  DireccionEntrega,
+  EquipoSolicitud,
+  EstadoSolicitud,
+  MotivoDescarte,
+} from './solicitudesTypes'
 
 export const TELEFONO_OFICINA = '(644) 123 4567'
 export const TELEFONO_LLAMADA = '6441234567'
@@ -20,8 +26,15 @@ export const diaLargo = (iso: string) => {
   return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${numeros}`
 }
 
-// Montacargas × 2
-export const textoLinea = (l: LineaSolicitud) => `${l.categoria} × ${l.cantidad}`
+// Montacargas × 2. Sirve para una línea del formulario y para una fila de la lista
+export const textoLinea = (l: EquipoSolicitud) => `${l.categoria} × ${l.cantidad}`
+
+// Nombre, apellido paterno y, si lo hay, apellido materno
+export const nombreSolicitante = (s: {
+  nombre: string
+  apellidoPaterno: string
+  apellidoMaterno: string | null
+}) => [s.nombre, s.apellidoPaterno, s.apellidoMaterno].filter(Boolean).join(' ')
 
 // Calle 5, Centro, Guasave, Sinaloa, C.P. 81000
 export const textoDireccion = (d: DireccionEntrega) =>
@@ -31,18 +44,42 @@ export const textoDireccion = (d: DireccionEntrega) =>
 export const telefonoConEspacios = (telefono: string) =>
   telefono.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')
 
+// Estados en el orden de los filtros, con su texto y su chip
+export const ESTADOS: {
+  valor: EstadoSolicitud
+  etiqueta: string
+  chip: ChipStatus
+}[] = [
+  { valor: 'NUEVA', etiqueta: 'Nuevas', chip: 'nueva' },
+  { valor: 'CONVERTIDA', etiqueta: 'Convertidas', chip: 'convertida' },
+  { valor: 'DESCARTADA', etiqueta: 'Descartadas', chip: 'descartada' },
+]
+
+export const chipDeEstado = (estado: EstadoSolicitud) =>
+  ESTADOS.find((e) => e.valor === estado)!.chip
+
+export const MOTIVOS: { valor: MotivoDescarte; etiqueta: string }[] = [
+  { valor: 'SIN_EQUIPO', etiqueta: 'Sin equipo' },
+  { valor: 'PRECIO', etiqueta: 'Precio' },
+  { valor: 'DUPLICADA', etiqueta: 'Duplicada' },
+  { valor: 'OTRO', etiqueta: 'Otro' },
+]
+
+export const etiquetaMotivo = (motivo: MotivoDescarte) =>
+  MOTIVOS.find((m) => m.valor === motivo)!.etiqueta
+
 // Datos de contacto y dirección que se recuerdan en el navegador del cliente
 const CLAVE_DATOS = 'solicitud.datos'
 
 const CAMPOS_CONTACTO = [
-  'nombre', 'empresa', 'telefono', 'correo',
+  'nombre', 'apellidoPaterno', 'apellidoMaterno', 'empresa', 'telefono', 'correo',
   'calle', 'numero', 'codigoPostal', 'colonia', 'ciudad', 'estado',
 ] as const
 
 export type DatosContacto = Record<(typeof CAMPOS_CONTACTO)[number], string>
 
 export const DATOS_CONTACTO_VACIOS: DatosContacto = {
-  nombre: '', empresa: '', telefono: '', correo: '',
+  nombre: '', apellidoPaterno: '', apellidoMaterno: '', empresa: '', telefono: '', correo: '',
   calle: '', numero: '', codigoPostal: '', colonia: '', ciudad: '', estado: '',
 }
 

@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -55,13 +57,15 @@ class CrearCotizacionServiceTest {
     private EquipoService equipoService;
     @Mock
     private DisponibilidadService disponibilidad;
+    @Mock
+    private SolicitudCotizacionService solicitudes;
 
     private CrearCotizacionService servicio;
     private Cliente cliente;
 
     @BeforeEach
     void preparar() {
-        servicio = new CrearCotizacionService(repositorio, clienteService, equipoService, disponibilidad);
+        servicio = new CrearCotizacionService(repositorio, clienteService, equipoService, disponibilidad, solicitudes);
 
         cliente = new Cliente("Ramón", "Gutiérrez", "Soto", "Constructora del Valle de Guasave",
                 "6871234567", "compras@cdvguasave.mx", LocalDate.of(2026, 10, 1));
@@ -102,7 +106,7 @@ class CrearCotizacionServiceTest {
         var direccion = new DatosDireccionRequest(" Carretera Guasave–Los Mochis ", "km 4.5", "Parque Industrial",
                 "Guasave", " Sinaloa ", "81100");
 
-        Cotizacion c = servicio.crear(solicitud(10L, ENTREGA, RECOLECCION, List.of(7L), direccion));
+        Cotizacion c = servicio.crear(solicitud(10L, ENTREGA, RECOLECCION, List.of(7L), direccion, null));
 
         DatosDireccion obra = c.getDireccionObra();
         assertEquals("Carretera Guasave–Los Mochis", obra.getCalle());
@@ -186,6 +190,43 @@ class CrearCotizacionServiceTest {
         verify(repositorio, never()).save(any(Cotizacion.class));
     }
 
+    @Test
+    void conSolicitudLaConvierteAlGuardar() {
+        prepararGuardado();
+
+        Cotizacion c = servicio.crear(solicitudDesde(5L));
+
+        verify(solicitudes).convertir(5L, c);
+    }
+
+    @Test
+    void sinSolicitudNoTocaLasSolicitudes() {
+        prepararGuardado();
+
+        servicio.crear(solicitudDesde(null));
+
+        verifyNoInteractions(solicitudes);
+    }
+
+    @Test
+    void solicitudYaConvertidaFalla() {
+        prepararGuardado();
+        doThrow(new ResponseStatusException(HttpStatus.CONFLICT, "La solicitud ya fue convertida o descartada"))
+                .when(solicitudes).convertir(any(), any());
+
+        var error = assertThrows(ResponseStatusException.class, () -> servicio.crear(solicitudDesde(5L)));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+    }
+
+    // Lo que necesita una cotización válida para guardarse
+    private void prepararGuardado() {
+        when(clienteService.obtener(1L)).thenReturn(cliente);
+        when(equipoService.obtener(7L)).thenReturn(equipo(7L, "MC-07", "1200.00"));
+        when(repositorio.ultimoId()).thenReturn(0L);
+        when(repositorio.save(any(Cotizacion.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
     private static Equipo equipo(Long id, String numeroUnidad, String tarifaDia) {
         Modelo modelo = new Modelo("Modelo " + numeroUnidad, "Toyota", "COD-" + id, null,
                 new BigDecimal(tarifaDia), new Categoria("Montacargas"));
@@ -195,18 +236,25 @@ class CrearCotizacionServiceTest {
         return equipo;
     }
 
+    private static CrearCotizacionRequest solicitudDesde(Long solicitudId) {
+        return solicitud(10L, ENTREGA, RECOLECCION, List.of(7L), direccionObra(), solicitudId);
+    }
+
     private static CrearCotizacionRequest solicitud(Long razonSocialId, LocalDateTime entrega,
                                                     LocalDateTime recoleccion, List<Long> equipoIds) {
-        return solicitud(razonSocialId, entrega, recoleccion, equipoIds,
-                new DatosDireccionRequest("Carretera Guasave–Los Mochis", "km 4.5", "Parque Industrial", "Guasave",
-                        "Sinaloa", "81100"));
+        return solicitud(razonSocialId, entrega, recoleccion, equipoIds, direccionObra(), null);
     }
 
     private static CrearCotizacionRequest solicitud(Long razonSocialId, LocalDateTime entrega,
                                                     LocalDateTime recoleccion, List<Long> equipoIds,
-                                                    DatosDireccionRequest direccionObra) {
+                                                    DatosDireccionRequest direccionObra, Long solicitudId) {
         return new CrearCotizacionRequest(
                 1L, razonSocialId, entrega, recoleccion, direccionObra,
-                "Ing. Raúl Soto", "6872104455", equipoIds);
+                "Ing. Raúl Soto", "6872104455", equipoIds, solicitudId);
+    }
+
+    private static DatosDireccionRequest direccionObra() {
+        return new DatosDireccionRequest("Carretera Guasave–Los Mochis", "km 4.5", "Parque Industrial", "Guasave",
+                "Sinaloa", "81100");
     }
 }

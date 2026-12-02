@@ -71,7 +71,7 @@ export default function DetalleContrato() {
   if (!contrato) {
     return (
       <div className="pagina detalle-cotizacion">
-        <VolverACotizaciones />
+        <VolverAContratos />
         {error ? (
           <div className="aviso-error" role="alert">
             <span className="material-symbols-rounded">error</span>
@@ -152,7 +152,7 @@ export default function DetalleContrato() {
 
   return (
     <div className="pagina detalle-cotizacion detalle-contrato">
-      <VolverACotizaciones />
+      <VolverAContratos />
 
       {/* Después de registrar un pago (HU-24) */}
       {avisoPago && (
@@ -602,13 +602,13 @@ export default function DetalleContrato() {
   );
 }
 
-function VolverACotizaciones() {
+function VolverAContratos() {
   return (
-    <Link to="/cotizaciones" className="detalle-volver">
+    <Link to="/contratos" className="detalle-volver">
       <span className="material-symbols-rounded" aria-hidden="true">
         arrow_back
       </span>
-      Volver a cotizaciones
+      Volver a contratos
     </Link>
   );
 }

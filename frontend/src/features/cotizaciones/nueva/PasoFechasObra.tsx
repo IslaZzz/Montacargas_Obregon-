@@ -94,6 +94,18 @@ export default function PasoFechasObra({ borrador, cambiar, errores }: Props) {
               cambiar({ coloniaObra: colonia, ciudadObra: ciudad, estadoObra: estado })} />
           {CAMPOS_CIUDAD.map(campoTexto)}
         </div>
+
+        {/* Solo si la cotización viene de una solicitud: ese dato no lo trae */}
+        {borrador.solicitudId !== null && (
+          <div className="aviso-info" role="note">
+            <span className="material-symbols-rounded" aria-hidden="true">info</span>
+            <p>
+              <strong>La solicitud no incluye quién recibe en la obra.</strong>{" "}
+              Pregunta al cliente el nombre y el teléfono de la persona que recibirá el equipo y captúralos aquí.
+            </p>
+          </div>
+        )}
+
         <div className="direccion">{CAMPOS_CONTACTO.map(campoTexto)}</div>
       </section>
     </>

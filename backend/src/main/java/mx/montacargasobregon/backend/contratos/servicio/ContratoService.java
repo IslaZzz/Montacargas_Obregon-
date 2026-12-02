@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.contratos.dto.ContratoResumenResponse;
 import mx.montacargasobregon.backend.contratos.dto.RegistrarPagoRequest;
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
@@ -70,6 +72,21 @@ public class ContratoService {
     public Contrato obtener(Long id) {
         return repositorio.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Contrato no encontrado"));
+    }
+
+    /**
+     * La lista «Contratos y rentas» (HU-34): todos los contratos, el más nuevo primero, con el estado de su
+     * renta. Son dos consultas en total: los contratos con su cliente y las rentas de todas sus cotizaciones.
+     */
+    @Transactional(readOnly = true)
+    public List<ContratoResumenResponse> listar() {
+        List<Contrato> contratos = repositorio.findAllConCliente();
+        Map<Long, Renta> rentasPorCotizacion = rentas.buscarDeCotizaciones(
+                contratos.stream().map(k -> k.getCotizacion().getId()).toList());
+        return contratos.stream()
+                .map(k -> ContratoResumenResponse.toContratoResumenResponse(k,
+                        rentasPorCotizacion.get(k.getCotizacion().getId())))
+                .toList();
     }
 
     /**

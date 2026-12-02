@@ -1,5 +1,5 @@
 import { getApi, postApi } from "../../services/apiClient";
-import type { Contrato, RegistrarPago } from "./contratosTypes";
+import type { Contrato, RegistrarPago, ContratoResumen } from "./contratosTypes";
 
 // GET /api/contratos/5, devuelve el detalle
 export const obtenerContrato = (id: number | string) =>
@@ -17,3 +17,6 @@ export const cancelarContrato = (id: number, motivo: string) =>
 // GET /api/contratos/5/pdf: dirección del PDF. Con descargar=true el navegador lo descarga en vez de abrirlo
 export const urlPdfContrato = (id: number, descargar = false) =>
   `/api/contratos/${id}/pdf${descargar ? "?descargar=true" : ""}`;
+
+// GET /api/contratos: todos los contratos, el más nuevo primero, con el estado de su renta (HU-34)
+export const listarContratos = () => getApi<ContratoResumen[]>("/contratos");

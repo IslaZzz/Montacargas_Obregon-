@@ -14,8 +14,15 @@ import mx.montacargasobregon.backend.comun.dto.DatosDireccionRequest;
 
 public record CrearSolicitudRequest(
         @NotBlank(message = "Este dato es obligatorio")
-        @Size(max = 100, message = "Escribe máximo 100 caracteres")
+        @Size(max = 50, message = "Escribe máximo 50 caracteres")
         String nombre,
+
+        @NotBlank(message = "Este dato es obligatorio")
+        @Size(max = 50, message = "Escribe máximo 50 caracteres")
+        String apellidoPaterno,
+
+        @Size(max = 50, message = "Escribe máximo 50 caracteres")
+        String apellidoMaterno,
 
         @NotBlank(message = "Este dato es obligatorio")
         @Size(max = 150, message = "Escribe máximo 150 caracteres")

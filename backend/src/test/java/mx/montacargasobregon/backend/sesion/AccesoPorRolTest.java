@@ -70,6 +70,17 @@ class AccesoPorRolTest {
     }
 
     @Test
+    void auxiliarSiPuedeUsarLosReportesYElHistorialDeUnEquipo() throws Exception {
+        MockHttpSession sesion = entrar(AUXILIAR);
+
+        // Pasa la seguridad (OHU-21 y OHU-23); 404 porque en esta prueba no están esos controladores
+        for (String ruta : new String[] {"/api/reportes/equipos", "/api/reportes/rentas/pdf",
+                "/api/historial-equipos/1"}) {
+            mvc.perform(get(ruta).session(sesion)).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
     void auxiliarNoPuedeRegistrarEquiposNiEtiquetasPeroSiConsultarlos() throws Exception {
         MockHttpSession sesion = entrar(AUXILIAR);
 

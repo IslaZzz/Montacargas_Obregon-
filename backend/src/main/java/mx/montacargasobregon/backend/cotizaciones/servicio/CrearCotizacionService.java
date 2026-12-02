@@ -36,13 +36,16 @@ public class CrearCotizacionService {
     private final ClienteService clienteService;
     private final EquipoService equipoService;
     private final DisponibilidadService disponibilidad;
+    private final SolicitudCotizacionService solicitudes;
 
     public CrearCotizacionService(CotizacionRepository repositorio, ClienteService clienteService,
-                                  EquipoService equipoService, DisponibilidadService disponibilidad) {
+                                  EquipoService equipoService, DisponibilidadService disponibilidad,
+                                  SolicitudCotizacionService solicitudes) {
         this.repositorio = repositorio;
         this.clienteService = clienteService;
         this.equipoService = equipoService;
         this.disponibilidad = disponibilidad;
+        this.solicitudes = solicitudes;
     }
 
     @Transactional
@@ -61,7 +64,14 @@ public class CrearCotizacionService {
                 new DatosContactoSitio(datos.contactoObra().trim(), datos.telefonoContacto()),
                 subtotal, iva, CalculoPrecio.calcularTotal(subtotal, iva));
         equipos.forEach(cotizacion::agregarEquipo);
-        return repositorio.save(cotizacion);
+        Cotizacion guardada = repositorio.save(cotizacion);
+
+        // Misma transacción: si la solicitud ya no está Nueva, responde 409 y la cotización tampoco se guarda.
+        // Una cotización que el auxiliar crea directamente no trae solicitud
+        if (datos.solicitudId() != null) {
+            solicitudes.convertir(datos.solicitudId(), guardada);
+        }
+        return guardada;
     }
 
     /**
