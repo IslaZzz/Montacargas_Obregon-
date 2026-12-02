@@ -25,6 +25,8 @@ import Disponibilidad from "../features/equipos/disponibilidad/ConsultarDisponib
 import Tarifas from "../features/tarifas/Tarifas";
 
 import ConsultarEquipos from "../features/equipos/estados/ConsultarEquipos";
+import FichaEquipo from "../features/equipos/historial/FichaEquipo";
+import HistorialEquipo from "../features/equipos/historial/HistorialEquipo";
 import RegistrarEquipo from "../features/equipos/registrar/RegistrarEquipo";
 import DetalleRenta from "../features/rentas/detalle/DetalleRenta";
 import HistorialRentas from "../features/historial-rentas/HistorialRentas";
@@ -113,6 +115,8 @@ export default function AppRoutes() {
 
         {/* Equipos */}
         <Route path="/equipos" element={<ConsultarEquipos />} />
+        {/* Ficha del equipo (OHU-21) */}
+        <Route path="/equipos/:id" element={<FichaEquipo />} />
 
         {/* Disponibilidad */}
         <Route path="/disponibilidad" element={<Disponibilidad />} />
@@ -140,6 +144,9 @@ export default function AppRoutes() {
 
           {/* Reportes de rentas y de equipos (OHU-23), desde el Historial de rentas */}
           <Route path="/historial-rentas/reportes/:tipo" element={<GenerarReporte />} />
+
+          {/* Historial de un equipo (OHU-21), desde su ficha */}
+          <Route path="/equipos/:id/historial" element={<HistorialEquipo />} />
 
           <Route path="/ingresos" />
         </Route>

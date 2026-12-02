@@ -120,7 +120,11 @@ export default function ConsultarEquipos() {
   function accion(row: EquipoEstado) {
     return (
       <span className="acciones">
-        <BotonProximamente texto="Ver detalles" icono="arrow_forward" />
+        {/* Ficha del equipo (OHU-21) */}
+        <Button type="button" variant="tertiary" className="btn-chico" onClick={() => navigate(`/equipos/${row.id}`)}>
+          Ver detalles
+          <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span>
+        </Button>
         <BotonProximamente texto="Opciones" icono="expand_more" />
         {row.rentaId !== null && (
           <Button
