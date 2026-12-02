@@ -27,6 +27,8 @@ export interface DireccionEntrega {
 // Lo que se envía; las fechas con hora van como 2026-10-12T09:00
 export interface DatosSolicitud {
   nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
   empresa: string;
   telefono: string;
   correo: string;
@@ -42,6 +44,8 @@ export interface Solicitud {
   folio: string;
   estado: string;
   nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
   empresa: string;
   telefono: string;
   correo: string;
@@ -60,7 +64,7 @@ export interface EquipoSolicitud {
   cantidad: number;
 }
 
-// Equivale a SolicitudResumenResponse (una fila de la lista)
+// Equivale a SolicitudResumenResponse (una fila de la lista); el nombre ya viene completo
 export interface SolicitudResumen {
   id: number;
   folio: string;
@@ -78,6 +82,8 @@ export interface SolicitudDetalle {
   folio: string;
   estado: EstadoSolicitud;
   nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
   empresa: string;
   telefono: string;
   correo: string;
@@ -101,6 +107,8 @@ export interface DatosSolicitudParaCliente {
   id: number;
   folio: string;
   nombre: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string | null;
   empresa: string;
   telefono: string;
   correo: string;

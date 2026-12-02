@@ -29,6 +29,13 @@ export const diaLargo = (iso: string) => {
 // Montacargas × 2. Sirve para una línea del formulario y para una fila de la lista
 export const textoLinea = (l: EquipoSolicitud) => `${l.categoria} × ${l.cantidad}`
 
+// Nombre, apellido paterno y, si lo hay, apellido materno
+export const nombreSolicitante = (s: {
+  nombre: string
+  apellidoPaterno: string
+  apellidoMaterno: string | null
+}) => [s.nombre, s.apellidoPaterno, s.apellidoMaterno].filter(Boolean).join(' ')
+
 // Calle 5, Centro, Guasave, Sinaloa, C.P. 81000
 export const textoDireccion = (d: DireccionEntrega) =>
   `${d.calle} ${d.numero}, ${d.colonia}, ${d.ciudad}, ${d.estado}, C.P. ${d.codigoPostal}`
@@ -65,14 +72,14 @@ export const etiquetaMotivo = (motivo: MotivoDescarte) =>
 const CLAVE_DATOS = 'solicitud.datos'
 
 const CAMPOS_CONTACTO = [
-  'nombre', 'empresa', 'telefono', 'correo',
+  'nombre', 'apellidoPaterno', 'apellidoMaterno', 'empresa', 'telefono', 'correo',
   'calle', 'numero', 'codigoPostal', 'colonia', 'ciudad', 'estado',
 ] as const
 
 export type DatosContacto = Record<(typeof CAMPOS_CONTACTO)[number], string>
 
 export const DATOS_CONTACTO_VACIOS: DatosContacto = {
-  nombre: '', empresa: '', telefono: '', correo: '',
+  nombre: '', apellidoPaterno: '', apellidoMaterno: '', empresa: '', telefono: '', correo: '',
   calle: '', numero: '', codigoPostal: '', colonia: '', ciudad: '', estado: '',
 }
 

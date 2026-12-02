@@ -15,7 +15,7 @@ import ModalDescartarSolicitud from "./ModalDescartarSolicitud";
 import ModalElegirCliente from "./ModalElegirCliente";
 import { descartarSolicitud, obtenerSolicitud } from "./solicitudesApi";
 import type { MotivoDescarte, SolicitudDetalle } from "./solicitudesTypes";
-import { chipDeEstado, etiquetaMotivo, textoLinea } from "./solicitudesUtils";
+import { chipDeEstado, etiquetaMotivo, nombreSolicitante, textoLinea } from "./solicitudesUtils";
 import "../../../styles/cotizaciones/cotizaciones.css";
 import "../../../styles/cotizaciones/solicitudes-bandeja.css";
 
@@ -106,7 +106,7 @@ export default function DetalleSolicitud() {
             </h1>
             <Chip category="solicitud" status={chipDeEstado(s.estado)} />
           </div>
-          <p>{[s.nombre, s.empresa].filter(Boolean).join(" · ")}</p>
+          <p>{[nombreSolicitante(s), s.empresa].filter(Boolean).join(" · ")}</p>
         </div>
 
         {esNueva && (
@@ -153,7 +153,7 @@ export default function DetalleSolicitud() {
           <section className="tarjeta detalle-datos">
             <h2>Contacto y empresa</h2>
             <dl className="datos">
-              <Dato etiqueta="Nombre">{s.nombre}</Dato>
+              <Dato etiqueta="Nombre">{nombreSolicitante(s)}</Dato>
               <Dato etiqueta="Empresa">{s.empresa}</Dato>
               <Dato etiqueta="Teléfono">{formatoTelefono(s.telefono)}</Dato>
               <Dato etiqueta="Correo">{s.correo}</Dato>
@@ -217,6 +217,8 @@ export default function DetalleSolicitud() {
                   id: s.id,
                   folio: s.folio,
                   nombre: s.nombre,
+                  apellidoPaterno: s.apellidoPaterno,
+                  apellidoMaterno: s.apellidoMaterno,
                   empresa: s.empresa,
                   telefono: s.telefono,
                   correo: s.correo,
