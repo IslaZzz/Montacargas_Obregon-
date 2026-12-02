@@ -93,8 +93,11 @@ export default function DetalleContrato() {
   const contratado = k.estado === "CONTRATADO";
   const cancelado = k.estado === "CANCELADO";
   const fechaLimite = formatoFecha(k.fechaLimiteAnticipo);
-  // Un Apartado vencido o un Cancelado no aceptan pagos, y sin pendiente no hay nada que registrar
-  const aceptaPagos = !vencido && !cancelado && k.pendiente > 0;
+  // Equipos que ya apartó otro contrato al pagar su anticipo primero; solo llegan en un Apartado (SCRUM-113)
+  const bloqueados = c.partidas.filter((p) => p.bloqueado).map((p) => p.unidad);
+  // Un Apartado vencido, uno con equipos bloqueados o un Cancelado no aceptan pagos, y sin pendiente no hay
+  // nada que registrar
+  const aceptaPagos = !vencido && !cancelado && bloqueados.length === 0 && k.pendiente > 0;
   const faltaAnticipo = Math.max(k.anticipo - k.pagado, 0);
 
   function pagoGuardado(actualizado: Contrato) {
@@ -198,6 +201,24 @@ export default function DetalleContrato() {
               No se registró el anticipo en los 3 días. Este contrato ya no se
               puede pagar y los equipos ya no muestran el aviso en otras
               cotizaciones.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Otro contrato pagó primero su anticipo y se quedó con equipos de este (SCRUM-113) */}
+      {bloqueados.length > 0 && (
+        <div className="aviso-error" role="status">
+          <span className="material-symbols-rounded" aria-hidden="true">
+            lock
+          </span>
+          <div>
+            <strong>Otro contrato ya apartó {bloqueados.join(", ")}</strong>
+            <p>
+              Pagó su anticipo primero y en estas fechas esos equipos ya son
+              suyos. Este contrato ya no se puede pagar; si el cliente sigue
+              interesado, cancélalo y haz una cotización nueva con otros
+              equipos.
             </p>
           </div>
         </div>
@@ -345,16 +366,26 @@ export default function DetalleContrato() {
                   {textoDias(c.dias)} × {formatoMoneda(p.tarifaDia)} ={" "}
                   {formatoMoneda(p.importe)}
                 </span>
+                {p.bloqueado && (
+                  <span className="equipo-aviso equipo-bloqueado">
+                    <span className="material-symbols-rounded" aria-hidden="true">
+                      lock
+                    </span>
+                    Bloqueado: ya lo apartó otro contrato en estas fechas
+                  </span>
+                )}
               </div>
             ))}
             <p className="contrato-nota">
               {cancelado
                 ? "El contrato se canceló: estos equipos quedaron libres para esas fechas."
                 : contratado
-                  ? `El anticipo está cubierto: la renta ${k.renta?.folio ?? ""} está programada con estos equipos.`
+                  ? `El anticipo está cubierto: la renta ${k.renta?.folio ?? ""} está programada con estos equipos y quedaron apartados para estas fechas.`
                   : vencido
                     ? "El apartado venció: estos equipos ya no muestran el aviso en otras cotizaciones."
-                    : "Mientras el contrato está en Apartado, estos equipos siguen disponibles para otras cotizaciones, que muestran el aviso «Este equipo está en otra cotización aceptada». Se bloquean al registrar el anticipo."}
+                    : bloqueados.length > 0
+                      ? "Otro contrato pagó su anticipo antes y apartó los equipos marcados en estas fechas."
+                      : "Mientras el contrato está en Apartado, estos equipos siguen disponibles para otras cotizaciones, que muestran el aviso «Este equipo está en otra cotización aceptada». Se bloquean al registrar el anticipo."}
             </p>
           </section>
         </div>
@@ -391,7 +422,9 @@ export default function DetalleContrato() {
                   <p>
                     {cancelado
                       ? "El contrato se canceló antes de recibir pagos."
-                      : "Registra el anticipo para confirmar la renta."}
+                      : bloqueados.length > 0
+                        ? "Ya no se puede pagar: otro contrato apartó sus equipos."
+                        : "Registra el anticipo para confirmar la renta."}
                   </p>
                 </div>
               </div>

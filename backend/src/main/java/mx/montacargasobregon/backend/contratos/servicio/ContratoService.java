@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,13 +20,17 @@ import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
+import mx.montacargasobregon.backend.cotizaciones.modelo.EquipoCotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
+import mx.montacargasobregon.backend.equipos.modelo.Equipo;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
 import mx.montacargasobregon.backend.rentas.servicio.RentaDeCotizacionService;
 
 /**
  * Genera el contrato al aceptar una cotización y vence los apartados sin anticipo (HU-23).
- * Registra sus pagos; al cubrir el anticipo pasa a Contratado y nace la renta (HU-24).
+ * Registra sus pagos; al cubrir el anticipo pasa a Contratado y nace la renta (HU-24), que aparta sus equipos
+ * para esas fechas: en otras cotizaciones quedan bloqueados (SCRUM-113).
  */
 @Service
 public class ContratoService {
@@ -40,10 +45,13 @@ public class ContratoService {
 
     private final ContratoRepository repositorio;
     private final RentaDeCotizacionService rentas;
+    private final DisponibilidadService disponibilidad;
 
-    public ContratoService(ContratoRepository repositorio, RentaDeCotizacionService rentas) {
+    public ContratoService(ContratoRepository repositorio, RentaDeCotizacionService rentas,
+            DisponibilidadService disponibilidad) {
         this.repositorio = repositorio;
         this.rentas = rentas;
+        this.disponibilidad = disponibilidad;
     }
 
     /**
@@ -67,6 +75,7 @@ public class ContratoService {
      * Registra un pago del contrato (HU-24). El monto debe ser mayor a cero y no pasar de lo pendiente.
      * Cuando la suma de los pagos cubre el anticipo, el contrato pasa de Apartado a Contratado y nace su renta
      * en Programada, una sola vez aunque el anticipo se pague en varias partes.
+     * Un Apartado no se paga si otro contrato ya apartó alguno de sus equipos en esas fechas (SCRUM-113).
      */
     @Transactional
     public Contrato registrarPago(Long id, RegistrarPagoRequest datos) {
@@ -89,6 +98,10 @@ public class ContratoService {
         if (datos.monto().compareTo(contrato.pendiente()) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El monto supera lo pendiente");
         }
+        // Ya contratado, la renta y sus equipos son suyos: no hay nada que revisar
+        if (contrato.getEstado() == EstadoContrato.APARTADO) {
+            revisarEquiposLibres(contrato.getCotizacion(), "Este contrato ya no se puede pagar.");
+        }
 
         String nota = datos.nota() == null || datos.nota().isBlank() ? null : datos.nota().trim();
         contrato.registrarPago(datos.fecha(), datos.monto(), datos.tipo(), nota);
@@ -101,9 +114,9 @@ public class ContratoService {
 
     /**
      * El anticipo quedó cubierto: el contrato pasa a Contratado y nace su renta en Programada, con la misma
-     * lógica de HU-37 (RentaDeCotizacionService.crear).
-     * SCRUM-113 (T-29): aquí es donde se apartan los equipos del contrato para sus fechas. Va en la misma
-     * transacción que el pago: si algo falla, no se guarda el pago ni el cambio a Contratado.
+     * lógica de HU-37 (RentaDeCotizacionService.crear). La renta aparta los equipos para sus fechas: ya no
+     * salen disponibles y en otras cotizaciones quedan bloqueados (SCRUM-113). Va en la misma transacción
+     * que el pago: si algo falla, no se guarda el pago ni el cambio a Contratado.
      */
     private void contratar(Contrato contrato) {
         contrato.contratar();
@@ -153,6 +166,51 @@ public class ContratoService {
         LocalDateTime hasta = c.getFechaHoraRecoleccion().toLocalDate().plusDays(1).atStartOfDay();
         return new HashSet<>(repositorio.equiposEnContratoDeOtraCotizacion(
                 EstadoContrato.APARTADO, c.getId(), equipoIds, desde, hasta));
+    }
+
+    /**
+     * Los equipos de la cotización que ya apartó otro contrato al pagar su anticipo, en fechas que se empalman
+     * (SCRUM-113): se marcan bloqueados y no dejan aceptar la cotización ni pagar su contrato. Solo aplica
+     * mientras la cotización se puede aceptar o su contrato sigue en Apartado; después la renta es suya.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> equiposBloqueados(Cotizacion c) {
+        boolean puedePerderlos = SIN_RESPUESTA.contains(c.getEstado()) || contratoEnApartado(c);
+        return puedePerderlos ? enRentaDeOtroContrato(c) : Set.of();
+    }
+
+    /**
+     * Responde 409 si otro contrato ya apartó equipos de la cotización (SCRUM-113). El mensaje dice cuáles y
+     * termina con queNoSePuede. Quien llama revisa que la cotización todavía pueda perder sus equipos.
+     */
+    @Transactional(readOnly = true)
+    public void revisarEquiposLibres(Cotizacion c, String queNoSePuede) {
+        Set<Long> bloqueados = enRentaDeOtroContrato(c);
+        if (bloqueados.isEmpty()) {
+            return;
+        }
+        String unidades = c.getEquipos().stream()
+                .map(EquipoCotizacion::getEquipo)
+                .filter(e -> bloqueados.contains(e.getId()))
+                .map(Equipo::getNumeroUnidad)
+                .collect(Collectors.joining(", "));
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Otro contrato ya apartó en esas fechas: " + unidades + ". " + queNoSePuede);
+    }
+
+    // Aceptada con su contrato todavía en Apartado: aún puede perder sus equipos
+    private boolean contratoEnApartado(Cotizacion c) {
+        return c.getEstado() == EstadoCotizacion.ACEPTADA && repositorio.findByCotizacionId(c.getId())
+                .map(k -> k.getEstado() == EstadoContrato.APARTADO)
+                .orElse(false);
+    }
+
+    // Sus equipos que ya están en una renta en esas fechas, contando los días completos. Mientras su contrato
+    // no paga el anticipo, la cotización no tiene renta propia: cualquier renta que los tenga es ajena
+    private Set<Long> enRentaDeOtroContrato(Cotizacion c) {
+        List<Long> equipoIds = c.getEquipos().stream().map(e -> e.getEquipo().getId()).toList();
+        return disponibilidad.enRenta(equipoIds,
+                c.getFechaHoraEntrega().toLocalDate(), c.getFechaHoraRecoleccion().toLocalDate());
     }
 
     // CON-0087 -> CON-0088

@@ -126,12 +126,13 @@ public class CotizacionController {
     }
 
     // El detalle lleva la renta (HU-37) y el contrato (HU-23) que salieron de la cotización, si ya tiene,
-    // y marca sus equipos que están en otra cotización aceptada
+    // y marca sus equipos que están en otra cotización aceptada o que ya apartó otro contrato (SCRUM-113)
     private CotizacionResponse respuesta(Cotizacion c) {
         return CotizacionResponse.toCotizacionResponse(c,
                 servicio.renta(c.getId()).orElse(null),
                 servicio.contrato(c.getId()).orElse(null),
-                servicio.equiposEnOtraCotizacionAceptada(c));
+                servicio.equiposEnOtraCotizacionAceptada(c),
+                servicio.equiposBloqueados(c));
     }
 
     @PostMapping("/{id}/envio-correo")

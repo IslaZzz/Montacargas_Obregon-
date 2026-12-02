@@ -1,6 +1,7 @@
 package mx.montacargasobregon.backend.equipos.servicio;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,8 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
-import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
 import mx.montacargasobregon.backend.equipos.dto.DisponibilidadResponse;
 import mx.montacargasobregon.backend.equipos.dto.EquipoDisponibleResponse;
 import mx.montacargasobregon.backend.equipos.dto.EtiquetaResponse;
@@ -21,8 +20,17 @@ import mx.montacargasobregon.backend.equipos.repositorio.DisponibilidadRepositor
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.rentas.modelo.FaseEquipoRenta;
 
+/**
+ * Qué equipos se pueden rentar en unas fechas. Los ocupan las rentas activas. Una cotización aceptada no
+ * aparta sus equipos: los aparta su contrato al pagar el anticipo, que es cuando nace su renta (SCRUM-113).
+ */
 @Service
 public class DisponibilidadService {
+
+    // Un equipo que ya regresó, o que se canceló, ya no pertenece a su renta
+    private static final List<FaseEquipoRenta> FASES_TERMINADAS =
+            List.of(FaseEquipoRenta.COMPLETADO, FaseEquipoRenta.CANCELADO);
+    private static final List<EstadoRenta> RENTAS_ACTIVAS = List.of(EstadoRenta.PROGRAMADA, EstadoRenta.EN_CURSO);
 
     private final DisponibilidadRepository repositorio;
 
@@ -49,17 +57,9 @@ public class DisponibilidadService {
                         || e.getEtiquetas().stream().anyMatch(t -> t.getId().equals(etiquetaId)))
                 .toList();
 
-        // Equipos ocupados por rentas y apartados por cotizaciones aceptadas
+        // Equipos ocupados por rentas, también las que nacieron al pagar el anticipo de un contrato
         Set<Long> ocupados = new HashSet<>(repositorio.idsOcupadosPorRentas(
-                FaseEquipoRenta.EN_REVISION_ENTRADA,
-                List.of(FaseEquipoRenta.COMPLETADO, FaseEquipoRenta.CANCELADO),
-                List.of(EstadoRenta.PROGRAMADA, EstadoRenta.EN_CURSO),
-                inicioMargen, finMargen));
-        ocupados.addAll(repositorio.idsApartadosPorCotizaciones(
-                EstadoCotizacion.ACEPTADA,
-                EstadoContrato.CANCELADO,
-                inicioMargen.atStartOfDay(),
-                finMargen.plusDays(1).atStartOfDay()));
+                FaseEquipoRenta.EN_REVISION_ENTRADA, FASES_TERMINADAS, RENTAS_ACTIVAS, inicioMargen, finMargen));
 
         List<EquipoDisponibleResponse> disponibles = candidatos.stream()
                 .filter(e -> !ocupados.contains(e.getId()))
@@ -72,5 +72,17 @@ public class DisponibilidadService {
                 .toList();
 
         return new DisponibilidadResponse(disponibles, candidatos.size() - disponibles.size());
+    }
+
+    /**
+     * De esos equipos, los que ya están en una renta activa entre desde y hasta, contando ambos días: la de un
+     * contrato que ya pagó su anticipo (SCRUM-113) o una de Operativo. Sin el día de margen de la búsqueda.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> enRenta(Collection<Long> equipoIds, LocalDate desde, LocalDate hasta) {
+        if (equipoIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(repositorio.idsEnRentas(equipoIds, FASES_TERMINADAS, RENTAS_ACTIVAS, desde, hasta));
     }
 }

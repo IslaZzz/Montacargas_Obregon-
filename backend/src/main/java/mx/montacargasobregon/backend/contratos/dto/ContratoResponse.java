@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import mx.montacargasobregon.backend.contratos.modelo.Contrato;
 import mx.montacargasobregon.backend.cotizaciones.dto.CotizacionResponse;
@@ -35,7 +36,12 @@ public record ContratoResponse(
         String motivoCancelacion,
         LocalDateTime fechaCancelacion) {
 
-    public static ContratoResponse toContratoResponse(Contrato k, Renta renta, LocalDate hoy) {
+    /**
+     * equiposBloqueados: los de su cotización que ya apartó otro contrato (SCRUM-113); solo puede traer
+     * alguno mientras está en Apartado, y entonces ya no se puede pagar.
+     */
+    public static ContratoResponse toContratoResponse(Contrato k, Renta renta, LocalDate hoy,
+            Set<Long> equiposBloqueados) {
         LocalDate referencia = k.getFechaHoraCancelacion() == null ? hoy : k.getFechaHoraCancelacion().toLocalDate();
         return new ContratoResponse(
                 k.getId(),
@@ -49,7 +55,7 @@ public record ContratoResponse(
                 k.pendiente(),
                 k.getPagos().stream().map(PagoResponse::toPagoResponse).toList(),
                 renta == null ? null : RentaDeCotizacionResponse.toRentaDeCotizacionResponse(renta),
-                CotizacionResponse.toCotizacionResponse(k.getCotizacion()),
+                CotizacionResponse.toCotizacionResponse(k.getCotizacion(), null, null, Set.of(), equiposBloqueados),
                 k.puedeCancelarse(renta),
                 k.diasDeAnticipacion(referencia),
                 k.devuelveAnticipo(referencia),
