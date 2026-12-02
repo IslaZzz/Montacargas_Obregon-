@@ -62,11 +62,21 @@ class AccesoPorRolTest {
     void auxiliarNoPuedeUsarLasRutasDeGerencia() throws Exception {
         MockHttpSession sesion = entrar(AUXILIAR);
 
-        for (String ruta : new String[] {"/api/autorizaciones", "/api/autorizaciones/3", "/api/ingresos",
-                "/api/reportes/equipos", "/api/reportes/rentas/pdf", "/api/historial-equipos/1"}) {
+        for (String ruta : new String[] {"/api/autorizaciones", "/api/autorizaciones/3", "/api/ingresos"}) {
             mvc.perform(get(ruta).session(sesion))
                     .andExpect(status().isForbidden())
                     .andExpect(jsonPath("$.mensaje").value("No tienes permiso para hacer esto"));
+        }
+    }
+
+    @Test
+    void auxiliarSiPuedeUsarLosReportesYElHistorialDeUnEquipo() throws Exception {
+        MockHttpSession sesion = entrar(AUXILIAR);
+
+        // Pasa la seguridad (OHU-21 y OHU-23); 404 porque en esta prueba no están esos controladores
+        for (String ruta : new String[] {"/api/reportes/equipos", "/api/reportes/rentas/pdf",
+                "/api/historial-equipos/1"}) {
+            mvc.perform(get(ruta).session(sesion)).andExpect(status().isNotFound());
         }
     }
 

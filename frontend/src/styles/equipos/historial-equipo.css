@@ -307,17 +307,26 @@
 .historial-equipo-mas {
   margin-top: 4px;
 }
-.historial-equipo-permiso {
-  display: flex;
+/* Cambio de estado del equipo en un mantenimiento: "Equipo: En mantenimiento → Disponible" */
+.evento-cambio-estado {
   align-items: center;
-  gap: 8px;
-  margin: auto 0 0;
-  padding: 20px 28px;
+}
+.evento-cambio-etiqueta {
   font-size: 14px;
+  color: var(--tertiary-mineral-blue);
+}
+.evento-cambio-estado .material-symbols-rounded {
+  font-size: 18px;
   color: var(--primary-teal);
 }
-.historial-equipo-permiso .material-symbols-rounded {
-  font-size: 18px;
+/* Texto solo para lector de pantalla ("pasó a") */
+.evento-cambio-estado .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* En pantallas angostas Equipos sube su panel; en la ficha va después del título */

@@ -21,6 +21,7 @@ import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.reportes.ReporteEquipos.PorCategoria;
+import mx.montacargasobregon.backend.reportes.ReporteRentas.EquipoMasRentado;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.PorMes;
 
 /** Calcula los datos de los reportes de operación y ocupación (OHU-23). */
@@ -90,7 +91,7 @@ public class ReporteService {
                 ReporteEquipos.porcentaje(numRentados, total), categorias);
     }
 
-    /** Rentas del periodo por estado, y las que empezaron en cada uno de los últimos seis meses. */
+    /** Rentas del periodo por estado, el equipo más rentado y las que empezaron cada mes. */
     @Transactional(readOnly = true)
     public ReporteRentas rentas(Periodo periodo) {
         Map<EstadoRenta, Integer> porEstado = new EnumMap<>(EstadoRenta.class);
@@ -120,7 +121,21 @@ public class ReporteService {
                 porEstado.getOrDefault(EstadoRenta.EN_CURSO, 0),
                 porEstado.getOrDefault(EstadoRenta.CERRADA, 0),
                 porEstado.getOrDefault(EstadoRenta.CANCELADA, 0),
+                masRentado(periodo),
                 meses);
+    }
+
+    // El primero de la lista es el que estuvo en más rentas; si otros empatan, se dice cuántos
+    private EquipoMasRentado masRentado(Periodo periodo) {
+        List<ReporteRepository.RentasDeEquipo> porEquipo =
+                repositorio.rentasPorEquipoEntre(periodo.desde(), periodo.hasta());
+        if (porEquipo.isEmpty()) {
+            return null;
+        }
+        ReporteRepository.RentasDeEquipo primero = porEquipo.get(0);
+        int empatados = (int) porEquipo.stream().skip(1).filter(e -> e.rentas() == primero.rentas()).count();
+        return new EquipoMasRentado(primero.numeroUnidad(), primero.marca() + " " + primero.modelo(),
+                (int) primero.rentas(), empatados);
     }
 
     // YearMonth 2026-10 → "oct 2026"

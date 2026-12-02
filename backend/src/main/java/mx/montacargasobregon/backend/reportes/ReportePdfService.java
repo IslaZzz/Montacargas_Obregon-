@@ -24,6 +24,7 @@ import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 
 import mx.montacargasobregon.backend.reportes.ReporteEquipos.PorCategoria;
+import mx.montacargasobregon.backend.reportes.ReporteRentas.EquipoMasRentado;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.PorMes;
 
 /**
@@ -55,12 +56,14 @@ public class ReportePdfService {
     record Barra(String etiqueta, int valor) {
     }
 
-    public byte[] equipos(ReporteEquipos r, Periodo periodo, LocalDate hoy) {
+    /** @param generadoPor "Laura Gómez · Auxiliar": quién lo generó */
+    public byte[] equipos(ReporteEquipos r, Periodo periodo, LocalDate hoy, String generadoPor) {
         return documento((documento, writer) -> {
             documento.add(encabezado("REPORTE DE EQUIPOS - " + periodo.titulo()));
 
             PdfPTable datos = tablaDatos(2, new float[] {38, 62});
             fila(datos, "FECHA DE GENERACIÓN DEL REPORTE", hoy.format(FECHA_LARGA).toUpperCase(ES_MX));
+            fila(datos, "GENERADO POR", generadoPor.toUpperCase(ES_MX));
             fila(datos, "CATEGORÍA", r.categoria() == null ? "TODAS" : r.categoria().toUpperCase(ES_MX));
             fila(datos, "EQUIPOS EN EL REPORTE", equipos(r.total()));
             filaNegrita(datos, "EQUIPOS RENTADOS", equipos(r.rentados()) + " (" + r.ocupacion() + "% de ocupación)");
@@ -95,17 +98,20 @@ public class ReportePdfService {
         });
     }
 
-    public byte[] rentas(ReporteRentas r, Periodo periodo, LocalDate hoy) {
+    /** @param generadoPor "Laura Gómez · Auxiliar": quién lo generó */
+    public byte[] rentas(ReporteRentas r, Periodo periodo, LocalDate hoy, String generadoPor) {
         return documento((documento, writer) -> {
             documento.add(encabezado("REPORTE DE RENTAS - " + periodo.titulo()));
 
             PdfPTable datos = tablaDatos(2, new float[] {38, 62});
             fila(datos, "FECHA DE GENERACIÓN DEL REPORTE", hoy.format(FECHA_LARGA).toUpperCase(ES_MX));
+            fila(datos, "GENERADO POR", generadoPor.toUpperCase(ES_MX));
             filaNegrita(datos, "RENTAS EN EL PERIODO", rentas(r.total()));
             fila(datos, "RENTAS PROGRAMADAS", rentas(r.programadas()));
             fila(datos, "RENTAS EN CURSO", rentas(r.enCurso()));
             fila(datos, "RENTAS FINALIZADAS", rentas(r.finalizadas()));
             fila(datos, "RENTAS CANCELADAS", rentas(r.canceladas()));
+            filaNegrita(datos, "EQUIPO MÁS RENTADO", masRentado(r.masRentado()));
             documento.add(datos);
             documento.add(new Paragraph("Cuenta las rentas con al menos un día dentro del periodo, según su estado de hoy.",
                     PEQUENA));
@@ -248,6 +254,18 @@ public class ReportePdfService {
 
     private static String rentas(int n) {
         return n + (n == 1 ? " RENTA" : " RENTAS");
+    }
+
+    // "MC-07 · TOYOTA 8FGU25 (3 RENTAS)"; si otros empatan: "… Y 2 EQUIPOS MÁS CON LAS MISMAS RENTAS"
+    static String masRentado(EquipoMasRentado e) {
+        if (e == null) {
+            return "SIN RENTAS EN EL PERIODO";
+        }
+        String texto = (e.numeroUnidad() + " · " + e.equipo()).toUpperCase(ES_MX) + " (" + rentas(e.rentas()) + ")";
+        if (e.empatados() > 0) {
+            texto += " Y " + equipos(e.empatados()) + " MÁS CON LAS MISMAS RENTAS";
+        }
+        return texto;
     }
 
     private static Paragraph centrado(Paragraph parrafo) {

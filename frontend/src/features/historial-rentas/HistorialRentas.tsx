@@ -11,8 +11,6 @@ import { useTitulo } from "../../hooks/useTitulo";
 import { formatoDiaCorto } from "../../utils/fechas";
 import type { Renta } from "../rentas/estadosRentaTypes";
 import { listarRentas } from "../rentas/rentasApi";
-import { esGerencia } from "../sesion/sesionUtils";
-import { useSesion } from "../sesion/useSesion";
 import { obtenerResumenMes } from "./historialRentasApi";
 import type { ResumenMes } from "./historialRentasApi";
 import { filtrarYOrdenar, nombreCliente, nombreMes, textoPeriodo } from "./historialRentasUtils";
@@ -37,9 +35,6 @@ const CLASE_IMPRESION = "imprimiendo-historial";
 export default function HistorialRentas() {
   useTitulo("Historial de rentas");
   const navigate = useNavigate();
-  // Los reportes (OHU-23) son solo de gerencia
-  const { sesion } = useSesion();
-  const puedeReportes = sesion ? esGerencia(sesion.rol) : false;
 
   const [rentas, setRentas] = useState<Renta[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -232,36 +227,19 @@ export default function HistorialRentas() {
             </span>
             Generar reportes
           </h3>
-          {/* Reportes (OHU-23): solo gerencia; al auxiliar se le explica por qué no puede */}
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!puedeReportes}
-            aria-describedby={puedeReportes ? undefined : "nota-reportes"}
-            onClick={() => navigate("/historial-rentas/reportes/rentas")}
-          >
+          {/* Reportes de rentas y de equipos (OHU-23) */}
+          <Button type="button" variant="primary" onClick={() => navigate("/historial-rentas/reportes/rentas")}>
             <span className="material-symbols-rounded" aria-hidden="true">
               newspaper
             </span>
             Reporte de rentas
           </Button>
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!puedeReportes}
-            aria-describedby={puedeReportes ? undefined : "nota-reportes"}
-            onClick={() => navigate("/historial-rentas/reportes/equipos")}
-          >
+          <Button type="button" variant="primary" onClick={() => navigate("/historial-rentas/reportes/equipos")}>
             <span className="material-symbols-rounded" aria-hidden="true">
               front_loader
             </span>
             Reporte de equipos
           </Button>
-          {!puedeReportes && (
-            <p id="nota-reportes" className="historial-resumen-nota">
-              Solo gerencia puede generar los reportes de rentas y de equipos.
-            </p>
-          )}
           <Button type="button" variant="primary" onClick={imprimir} disabled={cargando || visibles.length === 0}>
             <span className="material-symbols-rounded" aria-hidden="true">
               print

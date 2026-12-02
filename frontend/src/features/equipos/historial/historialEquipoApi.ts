@@ -58,7 +58,8 @@ export interface EventoMantenimiento {
   trabajo: string | null;
   mecanico: string | null;
   reportadoPor: string | null;
-  rentaId: number | null; // La renta cuya devolución lo pidió
+  revision: "SALIDA" | "ENTRADA" | null; // La revisión que lo pidió y dejó el equipo en mantenimiento
+  rentaId: number | null; // La renta de esa revisión
   rentaFolio: string | null;
   terminado: string | null;
 }

@@ -4,8 +4,6 @@ import Aviso from "../../../components/Aviso";
 import { Button } from "../../../components/buttons";
 import { useTitulo } from "../../../hooks/useTitulo";
 import { ErrorHttp } from "../../../services/apiClient";
-import { esGerencia } from "../../sesion/sesionUtils";
-import { useSesion } from "../../sesion/useSesion";
 import ChipEstadoFicha from "./ChipEstadoFicha";
 import { obtenerFichaEquipo } from "./historialEquipoApi";
 import type { FichaEquipo as Ficha } from "./historialEquipoApi";
@@ -25,13 +23,10 @@ function numero(valor: string) {
   return Number.isFinite(n) ? n.toLocaleString("es-MX") : valor;
 }
 
-/** Ficha de un equipo (OHU-21): sus datos y, para gerencia, la entrada a su historial. */
+/** Ficha de un equipo (OHU-21): sus datos y la entrada a su historial. */
 export default function FichaEquipo() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const { sesion } = useSesion();
-  // El historial es solo de gerencia (Figma de OHU-21)
-  const puedeHistorial = sesion ? esGerencia(sesion.rol) : false;
 
   const [ficha, setFicha] = useState<Ficha | null>(null);
   const [error, setError] = useState("");
@@ -105,23 +100,13 @@ export default function FichaEquipo() {
         )}
 
         <div className="ficha-historial">
-          <Button
-            type="button"
-            variant="primary"
-            disabled={!puedeHistorial}
-            aria-describedby={puedeHistorial ? undefined : "nota-historial"}
-            onClick={() => navigate(`/equipos/${ficha.id}/historial`)}
-          >
+          <Button type="button" variant="primary" onClick={() => navigate(`/equipos/${ficha.id}/historial`)}>
             <span className="material-symbols-rounded" aria-hidden="true">
               history
             </span>
             Ver historial del equipo
           </Button>
-          <p id="nota-historial" className="ficha-nota">
-            {puedeHistorial
-              ? "Rentas, mantenimientos y daños del equipo."
-              : "Solo gerencia puede ver el historial del equipo."}
-          </p>
+          <p className="ficha-nota">Rentas, mantenimientos y daños del equipo.</p>
         </div>
       </div>
 

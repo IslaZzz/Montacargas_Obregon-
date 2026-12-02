@@ -69,7 +69,34 @@ function ChipRevision({ nombre, resultado, cerrada }: { nombre: string; resultad
   );
 }
 
-/** Historial de un equipo (OHU-21): sus rentas, mantenimientos y daños. Solo gerencia. */
+// Cambio de estado del equipo por el mantenimiento. Lo deja en mantenimiento la revisión que lo pide,
+// y al terminarlo el equipo vuelve a Disponible.
+function CambioDeEstado({ mantenimiento: m }: { mantenimiento: EventoMantenimiento }) {
+  const terminado = m.estado === "COMPLETADO";
+  if (!m.revision && !terminado) return null;
+  return (
+    <div className="evento-chips evento-cambio-estado">
+      <span className="evento-cambio-etiqueta">Equipo:</span>
+      {m.revision && (
+        <Chip category="equipo" status="mantenimiento">
+          En mantenimiento
+        </Chip>
+      )}
+      {m.revision && terminado && (
+        <>
+          <span className="material-symbols-rounded" aria-hidden="true">
+            arrow_forward
+          </span>
+          <span className="sr-only">pasó a</span>
+        </>
+      )}
+      {!m.revision && terminado && <span className="evento-cambio-etiqueta">al terminar quedó</span>}
+      {terminado && <Chip category="equipo" status="disponible" />}
+    </div>
+  );
+}
+
+/** Historial de un equipo (OHU-21): sus rentas, mantenimientos y daños. */
 export default function HistorialEquipo() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -164,11 +191,14 @@ export default function HistorialEquipo() {
           )}
         </div>
         <p className="evento-titulo">Mantenimiento {m.tipo === "PREVENTIVO" ? "preventivo" : "correctivo"}</p>
+        <CambioDeEstado mantenimiento={m} />
         <dl className="evento-datos">
           <Dato etiqueta="Mecánico">{m.mecanico ?? "Sin asignar"}</Dato>
           <Dato etiqueta="Origen">
-            {m.rentaId !== null && m.rentaFolio ? (
-              <>Revisión de devolución de la {verRenta(m.rentaId, m.rentaFolio)}</>
+            {m.revision && m.rentaId !== null && m.rentaFolio ? (
+              <>
+                Revisión de {m.revision === "SALIDA" ? "salida" : "devolución"} de la {verRenta(m.rentaId, m.rentaFolio)}
+              </>
             ) : m.reportadoPor ? (
               `Reportado por ${m.reportadoPor}`
             ) : (
@@ -228,16 +258,15 @@ export default function HistorialEquipo() {
 
         <div className="historial-equipo-filtros">
           <span className="operacion-filtro-etiqueta">Mostrar:</span>
+          {/* La cantidad va entre paréntesis: "Rentas (4)" */}
           <FilterRow
             options={TIPOS.map((tipo) => ({
-              label: NOMBRE_TIPO[tipo],
+              label: `${NOMBRE_TIPO[tipo]} (${conteo[tipo]})`,
               value: tipo,
-              count: conteo[tipo],
               dotClassName: `punto-${CLASE_TIPO[tipo]}`,
             }))}
             selectedValue={filtro}
-            allLabel="Todo"
-            allCount={historial.eventos.length}
+            allLabel={`Todo (${historial.eventos.length})`}
             onChange={cambiarFiltro}
           />
         </div>
@@ -292,12 +321,6 @@ export default function HistorialEquipo() {
             </span>
           </div>
         ))}
-        <p className="historial-equipo-permiso">
-          <span className="material-symbols-rounded" aria-hidden="true">
-            lock
-          </span>
-          Solo gerencia puede ver el historial.
-        </p>
       </aside>
     </div>
   );
