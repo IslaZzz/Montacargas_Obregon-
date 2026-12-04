@@ -31,6 +31,7 @@ function TarjetaApartado({ apartado }: { apartado: ApartadoProximo }) {
               calendar_today
             </span>
             {textoInicio(apartado)}
+            {!apartado.entregaConfirmada && ", entrega sin confirmar"}
           </span>
           <Chip category="carta" status={chipCarta(apartado)}>
             Carta: {nombreCarta(apartado)}

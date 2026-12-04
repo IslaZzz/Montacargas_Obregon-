@@ -1,9 +1,12 @@
 package mx.montacargasobregon.backend.rentas.detalle;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -40,8 +43,8 @@ public class DetalleRentaService {
     private final RevisionRepository revisionRepositorio;
 
     public DetalleRentaService(RentaRepository rentaRepositorio, TrasladoRepository trasladoRepositorio,
-            AvanceRentaService avanceRenta, ContratoRepository contratoRepositorio,
-            CobroRepository cobroRepositorio, RevisionRepository revisionRepositorio) {
+                               AvanceRentaService avanceRenta, ContratoRepository contratoRepositorio,
+                               CobroRepository cobroRepositorio, RevisionRepository revisionRepositorio) {
         this.rentaRepositorio = rentaRepositorio;
         this.trasladoRepositorio = trasladoRepositorio;
         this.avanceRenta = avanceRenta;
@@ -54,6 +57,63 @@ public class DetalleRentaService {
     public DetalleRentaResponse obtener(Long id) {
         Renta renta = buscar(id);
         return respuesta(renta, recoleccionDe(renta));
+    }
+
+    /**
+     * Confirma el horario de entrega que se acordó con el cliente, días antes del día previsto.
+     * Puede ser desde el día de la cotización hasta un día antes del fin de la renta, y nunca en el pasado;
+     * la renta se cobra igual porque esos días ya están apartados para el cliente.
+     * Una vez confirmada ya no cambia: con ella se genera la carta. Si los equipos ya están listos,
+     * nace el traslado de entrega por asignar.
+     */
+    @Transactional
+    public DetalleRentaResponse confirmarEntrega(Long id, HorarioRecoleccionRequest datos) {
+        Renta renta = buscar(id);
+
+        if (renta.getEstado() != EstadoRenta.PROGRAMADA) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La entrega se confirma mientras la renta está programada");
+        }
+        if (renta.isEntregaConfirmada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "La entrega de la renta " + renta.getFolio() + " ya está confirmada");
+        }
+        if (!datos.desde().isBefore(datos.hasta())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La hora de fin debe ser después de la de inicio");
+        }
+        if (datos.desde().isBefore(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Elige una fecha y hora que no hayan pasado");
+        }
+        LocalDate dia = datos.desde().toLocalDate();
+        if (dia.isBefore(renta.getFechaInicio())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La entrega no puede ser antes del " + diaMes(renta.getFechaInicio())
+                            + ", el día acordado en la cotización");
+        }
+        LocalDate ultimoDia = ultimoDiaDeEntrega(renta);
+        if (dia.isAfter(ultimoDia)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La entrega debe ser a más tardar el " + diaMes(ultimoDia)
+                            + ", un día antes de que termine la renta");
+        }
+
+        renta.confirmarEntrega(datos.desde(), datos.hasta());
+        avanceRenta.programarEntregaSiEstaLista(renta);
+        return respuesta(renta, recoleccionDe(renta));
+    }
+
+    /** Un día antes del fin, para que el cliente use el equipo al menos un día; en una renta de un día, ese día. */
+    static LocalDate ultimoDiaDeEntrega(Renta renta) {
+        LocalDate anterior = renta.getFechaFin().minusDays(1);
+        return anterior.isBefore(renta.getFechaInicio()) ? renta.getFechaInicio() : anterior;
+    }
+
+    private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("d 'de' MMMM", Locale.forLanguageTag("es-MX"));
+
+    private static String diaMes(LocalDate fecha) {
+        return fecha.format(DIA_MES);
     }
 
     /**

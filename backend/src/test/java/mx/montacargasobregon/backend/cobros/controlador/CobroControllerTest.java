@@ -87,23 +87,17 @@ class CobroControllerTest {
     }
 
     @Test
-    void postCobros_conGerente_responde201() throws Exception {
+    void postCobros_conGerente_responde403() throws Exception {
+        // HU17, criterio 9: solo el auxiliar registra cobros
         MockHttpSession sesion = entrar(GERENTE);
-        CobroResponse creado = new CobroResponse(
-                10L, 20L, 5L, "MC-040", "Toyota 8FBE30", "Horquilla doblada",
-                new BigDecimal("3500.00"), LocalDate.of(2026, 8, 21),
-                "Patricia Romero", TipoUsuario.GERENTE, LocalDateTime.of(2026, 8, 21, 10, 0));
-        when(cobroService.registrar(eq(20L), any(RegistrarCobroRequest.class), eq(GERENTE)))
-                .thenReturn(creado);
 
         mvc.perform(post("/api/rentas/20/cobros")
                         .session(sesion)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"equipoId\":5,\"concepto\":\"Horquilla doblada\",\"monto\":3500.00,\"fecha\":\"2026-08-21\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(10))
-                .andExpect(jsonPath("$.numeroUnidad").value("MC-040"))
-                .andExpect(jsonPath("$.registradoPor").value("Patricia Romero"));
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(cobroService);
     }
 
     @Test

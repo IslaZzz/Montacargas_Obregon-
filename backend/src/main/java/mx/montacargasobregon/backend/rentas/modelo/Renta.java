@@ -21,6 +21,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
@@ -69,6 +70,12 @@ public class Renta {
     @Column(name = "entrega_hasta")
     private LocalDateTime entregaHasta;
 
+    // La entrega nace prevista con la hora de la cotización; la oficina la confirma con el cliente días antes.
+    // Mientras no se confirme no se programa el traslado ni se genera la carta
+    @ColumnDefault("0")
+    @Column(name = "entrega_confirmada", nullable = false)
+    private boolean entregaConfirmada;
+
     @Column(name = "recoleccion_desde")
     private LocalDateTime recoleccionDesde;
 
@@ -100,6 +107,7 @@ public class Renta {
      * Crea la renta a partir de la cotización aceptada: copia el cliente, el periodo, la obra, su contacto
      * y los equipos, que empiezan RESERVADO. La entrega y la recolección empiezan como rangos de un solo
      * momento, la fecha y hora de la cotización; después Operativo los ajusta.
+     * La entrega queda sin confirmar hasta que la oficina la acuerde con el cliente.
      */
     public Renta(String folio, Cotizacion cotizacion) {
         this.folio = folio;
@@ -125,10 +133,11 @@ public class Renta {
         return equipoRenta;
     }
 
-    /** Guarda el horario de entrega acordado. Quien llama revisa que desde sea antes que hasta. */
+    /** Guarda el horario de entrega acordado con el cliente. Quien llama revisa que el horario sea válido. */
     public void confirmarEntrega(LocalDateTime desde, LocalDateTime hasta) {
         this.entregaDesde = desde;
         this.entregaHasta = hasta;
+        this.entregaConfirmada = true;
     }
 
     /** Guarda el horario de recolección acordado. Quien llama revisa que desde sea antes que hasta. */

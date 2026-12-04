@@ -2,6 +2,8 @@ package mx.montacargasobregon.backend.reportes;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -43,6 +45,8 @@ public class ReportePdfService {
     private static final Color FONDO_ETIQUETA = new Color(0xF0F1EA);
     private static final Color BORDE = new Color(0x9AA9AE);
     private static final Color GUIA = new Color(0xD9DDD6);
+    // Barras de los meses que solo están como contexto (F-90)
+    private static final Color CONTEXTO = new Color(0xB7C6CB);
 
     private static final Font TITULO = new Font(Font.HELVETICA, 16, Font.BOLD, AZUL);
     private static final Font MARCA = new Font(Font.HELVETICA, 10, Font.BOLD, AZUL);
@@ -52,8 +56,11 @@ public class ReportePdfService {
     private static final Font DATO_NEGRITA = new Font(Font.HELVETICA, 8.5f, Font.BOLD, TEXTO);
     private static final Font SECCION = new Font(Font.HELVETICA, 9, Font.BOLD, AZUL);
 
-    /** Una barra de la gráfica. */
-    record Barra(String etiqueta, int valor) {
+    /** Una barra de la gráfica. Las que no están resaltadas se pintan más claras. */
+    record Barra(String etiqueta, int valor, boolean resaltada) {
+        Barra(String etiqueta, int valor) {
+            this(etiqueta, valor, true);
+        }
     }
 
     /** @param generadoPor "Laura Gómez · Auxiliar": quién lo generó */
@@ -112,16 +119,26 @@ public class ReportePdfService {
             fila(datos, "RENTAS FINALIZADAS", rentas(r.finalizadas()));
             fila(datos, "RENTAS CANCELADAS", rentas(r.canceladas()));
             filaNegrita(datos, "EQUIPO MÁS RENTADO", masRentado(r.masRentado()));
+            fila(datos, "PAGOS DE CONTRATOS RECIBIDOS", moneda(r.ganancias().pagos()));
+            fila(datos, "COBROS POR DAÑOS O REPARACIONES", moneda(r.ganancias().cobros()));
+            filaNegrita(datos, "GANANCIAS DEL PERIODO", moneda(r.ganancias().total()));
             documento.add(datos);
-            documento.add(new Paragraph("Cuenta las rentas con al menos un día dentro del periodo, según su estado de hoy.",
-                    PEQUENA));
+            documento.add(new Paragraph("Cuenta las rentas con al menos un día dentro del periodo, según su estado de hoy. "
+                    + "Las ganancias son lo cobrado en el periodo, con IVA.", PEQUENA));
 
+            // F-90: tendencia de los últimos meses; el periodo del reporte va en el color fuerte
             PorMes primero = r.porMes().get(0);
             PorMes ultimo = r.porMes().get(r.porMes().size() - 1);
-            documento.add(seccion("ESTADÍSTICAS: RENTAS QUE INICIARON CADA MES ("
-                    + primero.nombre().toUpperCase(ES_MX) + " A " + ultimo.nombre().toUpperCase(ES_MX) + ")"));
-            documento.add(grafica(writer, r.porMes().stream().map(m -> new Barra(m.nombre(), m.rentas())).toList()));
-            documento.add(new Paragraph("No incluye las rentas canceladas.", PEQUENA));
+            boolean conContexto = r.porMes().stream().anyMatch(m -> !m.enPeriodo());
+            documento.add(seccion("ESTADÍSTICAS: RENTAS QUE INICIARON CADA MES, ÚLTIMOS " + r.porMes().size()
+                    + " MESES (" + primero.nombre().toUpperCase(ES_MX) + " A " + ultimo.nombre().toUpperCase(ES_MX)
+                    + ")"));
+            documento.add(grafica(writer, r.porMes().stream()
+                    .map(m -> new Barra(m.nombre(), m.rentas(), m.enPeriodo())).toList()));
+            documento.add(new Paragraph(conContexto
+                    ? "Las barras oscuras son el periodo del reporte; las claras, los meses anteriores para comparar. "
+                    + "No incluye las rentas canceladas."
+                    : "No incluye las rentas canceladas.", PEQUENA));
         });
     }
 
@@ -198,7 +215,7 @@ public class ReportePdfService {
             float centro = izquierda + hueco * i + hueco / 2;
             float altura = areaAlto * barra.valor() / escala;
             if (altura > 0) {
-                t.setColorFill(AZUL);
+                t.setColorFill(barra.resaltada() ? AZUL : CONTEXTO);
                 t.rectangle(centro - anchoBarra / 2, abajo, anchoBarra, altura);
                 t.fill();
             }
@@ -250,6 +267,11 @@ public class ReportePdfService {
 
     private static String equipos(int n) {
         return n + (n == 1 ? " EQUIPO" : " EQUIPOS");
+    }
+
+    // "$12,345.60"
+    static String moneda(BigDecimal monto) {
+        return NumberFormat.getCurrencyInstance(ES_MX).format(monto); // NumberFormat no se comparte entre hilos
     }
 
     private static String rentas(int n) {

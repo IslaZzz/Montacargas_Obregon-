@@ -54,3 +54,80 @@
 .mantenimientos-terminar p {
   margin: 0;
 }
+
+/* F-57: el mecánico avisó que no pudo completar una tarea */
+.mantenimientos .mantenimiento-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warning-red);
+  color: var(--warning-red-outline);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mantenimientos .mantenimiento-aviso .material-symbols-rounded {
+  font-size: 16px;
+}
+
+/* F-37: botón para ver las tareas */
+.mantenimientos .mantenimiento-ver-tareas {
+  display: block;
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--primary-teal);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Lista de tareas en el modal */
+.mantenimiento-tareas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mantenimiento-tareas li {
+  padding: 10px 12px;
+  border: 1px solid var(--light-gray);
+  border-radius: 8px;
+}
+.mantenimiento-tareas li.con-aviso {
+  border-color: var(--warning-red-outline);
+}
+.mantenimiento-tareas p {
+  margin: 4px 0 0;
+}
+.mantenimiento-tarea-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mantenimiento-tarea-estado {
+  font-size: 13px;
+  font-weight: 600;
+}
+.mantenimiento-tarea-estado.atendida {
+  color: var(--ok-green-outline);
+}
+.mantenimiento-tarea-estado.pendiente {
+  color: var(--primary-teal);
+}
+.mantenimiento-tarea-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--warning-red-outline);
+}
+.mantenimiento-tarea-aviso .material-symbols-rounded {
+  font-size: 18px;
+}

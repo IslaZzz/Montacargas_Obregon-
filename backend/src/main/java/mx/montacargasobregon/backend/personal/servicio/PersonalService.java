@@ -96,7 +96,10 @@ public class PersonalService {
         return mecanico;
     }
 
-    /** Cambia los datos de alguien del personal. */
+    /**
+     * Cambia los datos de alguien del personal.
+     * El puesto se elige al registrar y ya no cambia: su historial queda con ese puesto.
+     */
     @Transactional
     public Personal actualizar(Long id, PersonalRequest datos) {
         Personal personal = obtener(id);
@@ -105,6 +108,11 @@ public class PersonalService {
         // El código puede repetirse consigo mismo, pero no con el de otro
         if (repositorio.existsByCodigoAndIdNot(codigo, id)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe personal con ese código");
+        }
+
+        if (datos.tipo() != personal.getTipo()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El puesto no se puede cambiar después de registrar a la persona.");
         }
 
         personal.actualizar(codigo, datos.nombres().trim(), datos.apellidoPaterno().trim(),
@@ -120,6 +128,17 @@ public class PersonalService {
     public void desactivar(Long id) {
         Personal personal = obtener(id);
 
+        List<String> pendientes = pendientesDe(id);
+        if (!pendientes.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede dar de baja: tiene pendientes " + unir(pendientes)
+                            + ". Reasígnalos o termínalos primero.");
+        }
+        personal.desactivar();
+    }
+
+    // Lo que tiene asignado y sin terminar: traslados, revisiones y mantenimientos
+    private List<String> pendientesDe(Long id) {
         List<String> pendientes = new ArrayList<>();
         agregar(pendientes, traslados.countByResponsableIdAndEstadoIn(id, TRASLADOS_PENDIENTES),
                 "traslado", "traslados");
@@ -127,13 +146,7 @@ public class PersonalService {
                 "revisión", "revisiones");
         agregar(pendientes, mantenimientos.countByMecanicoIdAndEstadoIn(id, MANTENIMIENTOS_PENDIENTES),
                 "mantenimiento", "mantenimientos");
-
-        if (!pendientes.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "No se puede dar de baja: tiene pendientes " + unir(pendientes)
-                            + ". Reasígnalos o termínalos primero.");
-        }
-        personal.desactivar();
+        return pendientes;
     }
 
     // "1 traslado", "2 revisiones"; nada si es cero

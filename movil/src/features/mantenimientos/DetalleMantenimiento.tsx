@@ -28,7 +28,8 @@ export default function DetalleMantenimiento() {
   const [enviando, setEnviando] = useState(false);
   const [finalizado, setFinalizado] = useState(false);
 
-  // Al abrirlo queda en curso (y, si venía de la oficina, su falla se vuelve la primera tarea)
+  // Al abrirlo se preparan sus tareas (si venía de la oficina, su falla se vuelve la primera).
+  // F-44: sigue como "Nuevo" hasta que el mecánico capture algo
   useEffect(() => {
     iniciarMantenimiento(id)
       .then(setM)

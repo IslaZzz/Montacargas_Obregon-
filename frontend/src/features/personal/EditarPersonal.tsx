@@ -76,6 +76,7 @@ export default function EditarPersonal() {
         }
         textoGuardar="Guardar cambios"
         inicial={personal}
+        puestoFijo
         avisoCodigo={`Con este código entra a la app móvil. Si lo cambias, tendrá que entrar con el nuevo (ahora es ${personal.codigo}).`}
         accionExtra={
           personal.activo ? (
@@ -111,8 +112,7 @@ export default function EditarPersonal() {
         }
       >
         <p>
-          Ya no aparecerá para asignarle tareas y, si tiene la app abierta, su sesión se cerrará. Sus registros
-          anteriores se conservan.
+          Ya no aparecerá para asignarle tareas. Sus registros anteriores se conservan.
         </p>
         {errorBaja && (
           <Aviso tipo="error" titulo="No se pudo dar de baja">

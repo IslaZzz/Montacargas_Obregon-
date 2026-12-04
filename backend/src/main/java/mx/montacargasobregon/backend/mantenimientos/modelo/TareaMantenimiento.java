@@ -103,10 +103,15 @@ public class TareaMantenimiento {
         this.incidenciaEn = null;
     }
 
-    /** El mecánico no pudo completarla: queda pendiente con el aviso para el auxiliar. */
+    /**
+     * El mecánico no pudo completarla: queda pendiente con el aviso para el auxiliar.
+     * F-50: si ya estaba atendida (por error), vuelve a pendiente y conserva lo que se había capturado.
+     */
     public void reportarIncidencia(String mensaje) {
         this.incidencia = mensaje;
         this.incidenciaEn = LocalDateTime.now();
+        this.estado = EstadoTarea.PENDIENTE;
+        this.atendidaEn = null;
     }
 
     public boolean atendida() {

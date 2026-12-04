@@ -1,12 +1,16 @@
 package mx.montacargasobregon.backend.mantenimientos.dto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import mx.montacargasobregon.backend.comun.Persona;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
 import mx.montacargasobregon.backend.mantenimientos.modelo.Mantenimiento;
 
-/** Mantenimiento DTO de respuesta: lo que muestra cada fila de la tabla. */
+/**
+ * Mantenimiento DTO de respuesta: lo que muestra cada fila de la tabla.
+ * Trae sus tareas en solo lectura y si el mecánico avisó que no pudo completar alguna (F-37 y F-57).
+ */
 public record MantenimientoResponse(
         Long id,
         String numeroUnidad,
@@ -19,7 +23,13 @@ public record MantenimientoResponse(
         String folioRenta, // Siempre null por ahora: se llenará cuando exista Renta
         Long mecanicoId,
         String mecanicoNombre,
-        String estado) {
+        String estado,
+        boolean avisoMecanico, // Alguna tarea tiene un aviso del mecánico sin resolver
+        List<TareaOficina> tareas) {
+
+    /** Una tarea vista desde la oficina. incidencia es el mensaje del mecánico, si avisó que no pudo. */
+    public record TareaOficina(String titulo, String hallazgo, String origen, String estado, String incidencia) {
+    }
 
     public static MantenimientoResponse toMantenimientoResponse(Mantenimiento m) {
         Modelo modelo = m.getEquipo().getModelo();
@@ -37,7 +47,12 @@ public record MantenimientoResponse(
                         : null,
                 m.getMecanico() != null ? m.getMecanico().getId() : null,
                 nombreCorto(m.getMecanico()),
-                m.getEstado().name());
+                m.getEstado().name(),
+                m.getTareas().stream().anyMatch(t -> t.getIncidencia() != null),
+                m.getTareas().stream()
+                        .map(t -> new TareaOficina(t.getTitulo(), t.getHallazgo(), t.getOrigen().name(),
+                                t.getEstado().name(), t.getIncidencia()))
+                        .toList());
     }
 
     // "Rafael Amaya": sin apellido materno para que quepa en la tabla

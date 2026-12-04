@@ -126,7 +126,7 @@ class HistorialEquipoServiceTest {
         var deLaRevision = h.eventos().get(1).dano();
         assertEquals("REVISION", deLaRevision.origen());
         assertEquals("CON_OBSERVACIONES", deLaRevision.resultado());
-        assertEquals("Llantas. Horquillas: Izquierda doblada. Se revisó con carga", deLaRevision.detalle());
+        assertEquals("Llantas\nHorquillas: Izquierda doblada\nSe revisó con carga", deLaRevision.detalle());
         assertEquals("Manuel Romo", deLaRevision.quien());
 
         var laRenta = h.eventos().get(2).renta();

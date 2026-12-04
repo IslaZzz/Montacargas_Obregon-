@@ -19,6 +19,17 @@ export interface Mantenimiento {
   mecanicoId: number | null;
   mecanicoNombre: string | null;
   estado: EstadoMantenimiento;
+  avisoMecanico: boolean; // Alguna tarea tiene un aviso del mecánico sin resolver (F-57)
+  tareas: TareaOficina[]; // En solo lectura (F-37)
+}
+
+// Equivale a MantenimientoResponse.TareaOficina
+export interface TareaOficina {
+  titulo: string;
+  hallazgo: string | null;
+  origen: "ASIGNADA" | "AGREGADA";
+  estado: "PENDIENTE" | "ATENDIDA";
+  incidencia: string | null; // Lo que escribió el mecánico cuando no pudo completarla
 }
 
 // Equivale a AsignarRequest

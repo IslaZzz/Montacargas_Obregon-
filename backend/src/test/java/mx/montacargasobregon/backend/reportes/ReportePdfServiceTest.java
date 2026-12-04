@@ -3,6 +3,7 @@ package mx.montacargasobregon.backend.reportes;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import mx.montacargasobregon.backend.reportes.ReporteEquipos.PorCategoria;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.EquipoMasRentado;
+import mx.montacargasobregon.backend.reportes.ReporteRentas.Ganancias;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.PorMes;
 
 class ReportePdfServiceTest {
@@ -39,13 +41,20 @@ class ReportePdfServiceTest {
 
     @Test
     void armaElPdfDeRentas() {
-        List<PorMes> meses = List.of(new PorMes("2026-05", "may 2026", 1), new PorMes("2026-06", "jun 2026", 0),
-                new PorMes("2026-07", "jul 2026", 4), new PorMes("2026-08", "ago 2026", 2),
-                new PorMes("2026-09", "sep 2026", 7), new PorMes("2026-10", "oct 2026", 3));
+        List<PorMes> meses = List.of(new PorMes("2026-05", "may 2026", 1, false),
+                new PorMes("2026-06", "jun 2026", 0, false), new PorMes("2026-07", "jul 2026", 4, false),
+                new PorMes("2026-08", "ago 2026", 2, false), new PorMes("2026-09", "sep 2026", 7, false),
+                new PorMes("2026-10", "oct 2026", 3, true));
         ReporteRentas reporte = new ReporteRentas(OCTUBRE.desde(), OCTUBRE.hasta(), 5, 1, 1, 2, 1,
-                new EquipoMasRentado("MC-07", "Toyota 8FGU25", 3, 0), meses);
+                new EquipoMasRentado("MC-07", "Toyota 8FGU25", 3, 0),
+                new Ganancias(new BigDecimal("12500.00"), new BigDecimal("3500.00")), meses);
 
         assertEsPdf(pdf.rentas(reporte, OCTUBRE, HOY, GENERADO_POR));
+    }
+
+    @Test
+    void lasGananciasSeEscribenComoDinero() {
+        assertEquals("$16,000.00", ReportePdfService.moneda(new BigDecimal("16000")));
     }
 
     @Test

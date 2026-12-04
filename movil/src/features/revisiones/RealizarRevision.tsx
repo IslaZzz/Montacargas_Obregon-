@@ -31,6 +31,35 @@ import { NOMBRE_ESTADO_INSPECCION, NOMBRE_TIPO_REVISION, TONO_TIPO_REVISION } fr
 type Captura = { valor: string; estado: EstadoInspeccion | null; detalle: string };
 const VACIA: Captura = { valor: "", estado: null, detalle: "" };
 
+// BUG-22: el borrador de cada revisión se guarda en el celular; las fotos ya quedan en el servidor al tomarlas
+type Borrador = { capturas: Record<number, Captura>; notas: string };
+const claveBorrador = (id: number) => `borrador-revision-${id}`;
+
+function leerBorrador(id: number): Borrador | null {
+  try {
+    const texto = localStorage.getItem(claveBorrador(id));
+    return texto ? (JSON.parse(texto) as Borrador) : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarBorrador(id: number, borrador: Borrador) {
+  try {
+    localStorage.setItem(claveBorrador(id), JSON.stringify(borrador));
+  } catch {
+    // Sin espacio o sin almacenamiento: la revisión sigue funcionando, solo sin borrador
+  }
+}
+
+function borrarBorrador(id: number) {
+  try {
+    localStorage.removeItem(claveBorrador(id));
+  } catch {
+    // Nada que hacer
+  }
+}
+
 const OPCIONES_INSPECCION = [
   { valor: "BIEN" as EstadoInspeccion, etiqueta: "Bien" },
   { valor: "ATENCION" as EstadoInspeccion, etiqueta: "Atención", tono: "atencion" as const, pideDetalle: true },
@@ -58,17 +87,29 @@ export default function RealizarRevision() {
   const [fallo, setFallo] = useState<string | null>(null);
   const [terminada, setTerminada] = useState<RevisionTerminada | null>(null);
   const [cambiosAlTerminar, setCambiosAlTerminar] = useState<number | null>(null);
+  const [borradorListo, setBorradorListo] = useState(false); // Ya se cargó el borrador; desde aquí se guarda
 
-  // Al abrirla queda en proceso; las fotos que ya se habían subido se recuperan
+  // Al abrirla queda en proceso; se recupera el borrador y las fotos que ya se habían subido
   useEffect(() => {
     iniciarRevision(id)
       .then((detalle) => {
         setRevision(detalle);
+        const borrador = leerBorrador(id);
+        if (borrador) {
+          setCapturas(borrador.capturas ?? {});
+          setNotas(borrador.notas ?? "");
+        }
+        setBorradorListo(true);
         return listarFotos("REVISION", id);
       })
       .then((subidas) => setFotos(Object.fromEntries(subidas.map((f) => [f.etiqueta, f]))))
       .catch((e) => setError(mensajeDeError(e, "No se pudo abrir la revisión.")));
   }, [id]);
+
+  // Cada cambio queda en el borrador, así que salir con la flecha no pierde lo capturado (HU7, criterios 24 a 31)
+  useEffect(() => {
+    if (borradorListo && !terminada) guardarBorrador(id, { capturas, notas });
+  }, [id, capturas, notas, borradorListo, terminada]);
 
   if (terminada) {
     return (
@@ -146,6 +187,7 @@ export default function RealizarRevision() {
         }),
         notas: notas.trim() || null,
       });
+      borrarBorrador(id);
       setCambiosAlTerminar(cambios);
       setTerminada(resultado);
     } catch (e) {

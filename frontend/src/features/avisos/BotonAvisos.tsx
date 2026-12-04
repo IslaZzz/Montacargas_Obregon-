@@ -5,9 +5,9 @@ import type { ApartadoProximo, AvisoDescuento } from "./avisosTypes";
 import {
   accionCarta,
   claveAviso,
-  nombreCarta,
   rutaCarta,
   textoInicio,
+  textoPendiente,
   unidades,
 } from "./avisosUtils";
 import { useApartadosProximos } from "./useApartadosProximos";
@@ -47,7 +47,7 @@ function ItemAviso({ aviso, nuevo, onIr }: ItemAvisoProps) {
           {aviso.equipos.length > 0 && `, ${unidades(aviso)}`}
         </p>
         <p>
-          {inicio}, carta {nombreCarta(aviso).toLowerCase()}
+          {inicio}, {textoPendiente(aviso)}
         </p>
         <Link
           to={rutaCarta(aviso)}

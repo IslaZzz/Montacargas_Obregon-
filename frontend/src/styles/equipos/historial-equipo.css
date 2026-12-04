@@ -353,3 +353,23 @@
     padding-top: 22px; /* La etiqueta del tipo queda arriba */
   }
 }
+
+/* F-69: daño reportado y cobro por daño con su ícono */
+.evento-titulo.evento-dano-reportado,
+.evento-titulo.evento-dano-cobro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.evento-dano-reportado .material-symbols-rounded {
+  color: var(--warning-red-outline);
+  font-size: 20px;
+}
+.evento-dano-cobro .material-symbols-rounded {
+  color: var(--primary-teal);
+  font-size: 20px;
+}
+/* Un renglón por cada punto que anotó el mecánico */
+.evento-renglones {
+  white-space: pre-line;
+}

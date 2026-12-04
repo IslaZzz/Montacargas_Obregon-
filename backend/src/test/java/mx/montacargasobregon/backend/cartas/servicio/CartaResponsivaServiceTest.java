@@ -122,6 +122,19 @@ class CartaResponsivaServiceTest {
         assertEquals("%PDF", new String(pdf, 0, 4));
     }
 
+    // La carta lleva el día de entrega: no se genera hasta confirmarla con el cliente
+    @Test
+    void noGeneraMientrasLaEntregaNoSeConfirme() {
+        ReflectionTestUtils.setField(renta, "entregaConfirmada", false);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.generar(RENTA_ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Confirma la entrega con el cliente antes de generar la carta.", error.getReason());
+        verify(cartas, never()).save(any());
+    }
+
     @Test
     void noGeneraSiFaltanDatosYDiceCualesEnOrden() {
         ReflectionTestUtils.setField(renta, "entregaDesde", null);
@@ -322,7 +335,7 @@ class CartaResponsivaServiceTest {
         renta.agregarEquipo(equipo("MC-10", "AT0000001"));
 
         assertEquals("Hola Juan, te compartimos la carta responsiva de la renta R-1042, con los equipos "
-                + "Toyota 8FGU25 (MC-09) y Toyota 8FGU25 (MC-10), para tu firma electrónica.",
+                        + "Toyota 8FGU25 (MC-09) y Toyota 8FGU25 (MC-10), para tu firma electrónica.",
                 CartaResponsivaService.mensajeSugerido(renta, DatosCarta.de(renta)));
     }
 

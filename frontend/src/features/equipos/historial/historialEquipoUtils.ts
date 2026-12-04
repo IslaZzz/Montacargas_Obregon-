@@ -36,6 +36,13 @@ export const NOMBRE_TIPO: Record<TipoEvento, string> = {
   DANO: "Daños",
 };
 
+// Mensaje cuando el filtro no tiene eventos, con la concordancia de cada tipo (BUG-15)
+export const SIN_EVENTOS: Record<TipoEvento, string> = {
+  RENTA: "Este equipo no tiene rentas registradas.",
+  MANTENIMIENTO: "Este equipo no tiene mantenimientos registrados.",
+  DANO: "Este equipo no tiene daños registrados.",
+};
+
 // Etiqueta de cada tarjeta y clase de su color
 export const ETIQUETA_TIPO: Record<TipoEvento, string> = {
   RENTA: "Renta",

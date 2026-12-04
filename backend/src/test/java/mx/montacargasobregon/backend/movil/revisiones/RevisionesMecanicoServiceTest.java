@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
@@ -27,6 +28,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.avisos.servicio.AvisoOperacionService;
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.equipos.modelo.CapturaCampo;
 import mx.montacargasobregon.backend.equipos.modelo.Categoria;
@@ -67,6 +69,9 @@ class RevisionesMecanicoServiceTest {
     @Mock
     private DefinicionCampoRepository campoRepositorio;
 
+    @Mock
+    private AvisoOperacionService avisos;
+
     private RevisionesMecanicoService servicio;
 
     private final Personal rafael = personal(1L, "MEC-10");
@@ -75,7 +80,7 @@ class RevisionesMecanicoServiceTest {
 
     @BeforeEach
     void setUp() {
-        servicio = new RevisionesMecanicoService(repositorio, revisionServicio, fotoServicio, campoRepositorio);
+        servicio = new RevisionesMecanicoService(repositorio, revisionServicio, fotoServicio, campoRepositorio, avisos);
 
         Categoria montacargas = new Categoria("Montacargas");
         ReflectionTestUtils.setField(montacargas, "id", 1L);
@@ -130,6 +135,7 @@ class RevisionesMecanicoServiceTest {
         assertNull(valores.get(2).getDetalle());
         assertEquals("77", valores.get(4).getValor());
         verify(revisionServicio).aplicarResultado(revision, "");
+        verify(avisos).equipoListo(revision);
     }
 
     @Test
@@ -143,6 +149,8 @@ class RevisionesMecanicoServiceTest {
 
         assertEquals(ResultadoRevision.REQUIERE_MANTENIMIENTO, r.resultado());
         verify(revisionServicio).aplicarResultado(revision, "Frenos y dirección: Pedal de freno sin presión");
+        verify(avisos).fallaReportada(revision, "Frenos y dirección: Pedal de freno sin presión");
+        verify(avisos, never()).equipoListo(any());
     }
 
     @Test
@@ -212,6 +220,48 @@ class RevisionesMecanicoServiceTest {
         assertEquals("Llantas", detalle.valoresSalida().get(0).nombre());
         assertEquals(EstadoInspeccion.ATENCION, detalle.valoresSalida().get(0).estado());
         assertEquals("Desgaste en llanta delantera", detalle.valoresSalida().get(0).detalle());
+    }
+
+    @Test
+    void elRegresoQueEmpeoroAvisaALaOficinaConLoQueCambio() {
+        // Al salir: llantas en atención y frenos bien. Al regresar: llantas bien y frenos en atención
+        Categoria montacargas = new Categoria("Montacargas");
+        revision.registrarValores(List.of(
+                new ValorRevision(campo(montacargas, 12L, "Llantas", TipoCampo.INSPECCION, null, List.of(),
+                        CapturaCampo.REVISION), null, EstadoInspeccion.ATENCION, "Desgaste en llanta delantera"),
+                new ValorRevision(campo(montacargas, 13L, "Frenos y dirección", TipoCampo.INSPECCION, null, List.of(),
+                        CapturaCampo.REVISION), null, EstadoInspeccion.BIEN, null)), null);
+        Revision regreso = new Revision(revision.getEquipoRenta(), TipoRevision.ENTRADA,
+                LocalDateTime.of(2026, 11, 30, 18, 0));
+        ReflectionTestUtils.setField(regreso, "id", 31L);
+        regreso.asignar(rafael);
+        when(repositorio.findById(31L)).thenReturn(Optional.of(regreso));
+        when(repositorio.findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(
+                any(), eq(TipoRevision.SALIDA), eq(EstadoRevision.COMPLETADA))).thenReturn(Optional.of(revision));
+        CapturaRevisionRequest datos = captura("1300", EstadoInspeccion.BIEN, null);
+        datos.valores().set(3, new CapturaRevisionRequest.ValorRequest(13L, null, EstadoInspeccion.ATENCION,
+                "Ruido al frenar"));
+
+        servicio.terminar(31L, actual, datos);
+
+        // Las llantas mejoraron, así que solo cuentan los frenos
+        verify(avisos).regresoConDanos(regreso, List.of("Frenos y dirección: de Bien a Atención"), false);
+    }
+
+    @Test
+    void elRegresoIgualQueLaSalidaNoAvisa() {
+        Revision regreso = new Revision(revision.getEquipoRenta(), TipoRevision.ENTRADA,
+                LocalDateTime.of(2026, 11, 30, 18, 0));
+        ReflectionTestUtils.setField(regreso, "id", 31L);
+        regreso.asignar(rafael);
+        when(repositorio.findById(31L)).thenReturn(Optional.of(regreso));
+        when(repositorio.findFirstByEquipoRentaIdAndTipoAndEstadoOrderByFechaFinDesc(
+                any(), eq(TipoRevision.SALIDA), eq(EstadoRevision.COMPLETADA))).thenReturn(Optional.empty());
+
+        servicio.terminar(31L, actual, captura("1300", EstadoInspeccion.BIEN, null));
+
+        verify(avisos, never()).regresoConDanos(any(), any(), anyBoolean());
+        verify(avisos, never()).equipoListo(any());
     }
 
     @Test

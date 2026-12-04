@@ -24,6 +24,9 @@ public interface CobroRepository extends JpaRepository<Cobro, Long> {
 
     boolean existsByRentaId(Long rentaId);
 
+    /** Ya hay un cobro del mismo equipo con el mismo concepto en la renta (sin distinguir mayúsculas). */
+    boolean existsByRentaIdAndEquipoIdAndConceptoIgnoreCase(Long rentaId, Long equipoId, String concepto);
+
     @Query("select distinct c.renta.id from Cobro c where c.renta.id in :rentaIds")
     Set<Long> findRentaIdsConCobro(@Param("rentaIds") Collection<Long> rentaIds);
 }

@@ -194,7 +194,7 @@ public class HistorialEquipoService {
         return eventos;
     }
 
-    // "Horquillas: dobladas. Llantas: desgaste. Notas del mecánico"
+    // Un renglón por punto y otro para las notas (F-69): "Horquillas: dobladas\nLlantas: desgaste\nNotas del mecánico"
     static String detalleDe(Revision revision) {
         List<String> partes = new ArrayList<>();
         revision.getValores().stream()
@@ -206,7 +206,7 @@ public class HistorialEquipoService {
         if (revision.getNotas() != null && !revision.getNotas().isBlank()) {
             partes.add(revision.getNotas().trim());
         }
-        return partes.isEmpty() ? null : String.join(". ", partes);
+        return partes.isEmpty() ? null : String.join("\n", partes);
     }
 
     // ===== Ayudas =====

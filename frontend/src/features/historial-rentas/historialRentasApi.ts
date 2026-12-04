@@ -4,7 +4,7 @@ import { getApi } from "../../services/apiClient";
 export interface ResumenMes {
   mes: string; // "2026-12"
   enRenta: number; // Rentados al menos un día del mes
-  disponibles: number; // De la flotilla, no se rentaron en el mes
+  disponibles: number; // Operativos que no se rentaron en el mes (sin los que están en mantenimiento)
 }
 
 /** Sin mes, el backend usa el mes en curso. */

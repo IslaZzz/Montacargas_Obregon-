@@ -9,7 +9,7 @@ export const listarMantenimientos = () => getApi<MantenimientoMecanico[]>("/movi
 // GET /api/movil/mantenimientos/{id}: también sirve para el resumen del historial
 export const obtenerMantenimiento = (id: number) => getApi<DetalleMantenimiento>(base(id));
 
-// POST .../iniciar: al abrirlo queda en curso
+// POST .../iniciar: al abrirlo se preparan sus tareas; queda en curso hasta la primera captura (F-44)
 export const iniciarMantenimiento = (id: number) => postApi<DetalleMantenimiento>(`${base(id)}/iniciar`, {});
 
 // PUT .../tareas/{tareaId}: atender o corregir una tarea

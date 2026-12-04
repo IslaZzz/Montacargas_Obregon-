@@ -62,8 +62,9 @@ export default function ConsultarEquipos() {
   const [estado, setEstado] = useState("all");
   const [texto, setTexto] = useState("");
 
-  // Solo se consulta sin fechas o con las dos
-  const conPeriodo = fechas.from !== "" && fechas.to !== "";
+  // Solo se consulta sin fechas o con las dos, y con la primera antes que la segunda (BUG-21)
+  const fechasAlReves = fechas.from !== "" && fechas.to !== "" && fechas.from > fechas.to;
+  const conPeriodo = fechas.from !== "" && fechas.to !== "" && !fechasAlReves;
   const periodoIncompleto = (fechas.from !== "") !== (fechas.to !== "");
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function ConsultarEquipos() {
   }, []);
 
   useEffect(() => {
-    if (periodoIncompleto) return;
+    if (periodoIncompleto || fechasAlReves) return;
     const controller = new AbortController();
     setCargando(true);
     setError("");
@@ -92,14 +93,17 @@ export default function ConsultarEquipos() {
       });
 
     return () => controller.abort();
-  }, [fechas.from, fechas.to, conPeriodo, periodoIncompleto]);
+  }, [fechas.from, fechas.to, conPeriodo, periodoIncompleto, fechasAlReves]);
 
   // La categoría acota todo; el estado solo la tabla, para que los conteos sigan completos
   // El buscador encuentra por número de unidad o por marca y modelo
   const buscado = texto.trim().toLowerCase();
-  const encontrados = buscado
-    ? equipos.filter((e) => `${e.numeroUnidad} ${e.equipo}`.toLowerCase().includes(buscado))
-    : equipos;
+  // Con las fechas al revés la tabla queda vacía y el mensaje sale en ella, como en las demás consultas
+  const encontrados = fechasAlReves
+    ? []
+    : buscado
+      ? equipos.filter((e) => `${e.numeroUnidad} ${e.equipo}`.toLowerCase().includes(buscado))
+      : equipos;
   const deLaCategoria =
     categoria === "all" ? encontrados : encontrados.filter((e) => e.categoria === categoria);
   const visibles = estado === "all" ? deLaCategoria : deLaCategoria.filter((e) => e.estado === estado);
@@ -237,7 +241,13 @@ export default function ConsultarEquipos() {
           columns={columnas}
           data={visibles}
           getRowKey={(row) => row.id}
-          emptyMessage={cargando ? "Cargando equipos…" : "No hay equipos con estos filtros."}
+          emptyMessage={
+            fechasAlReves
+              ? "La fecha de inicio no puede ser después de la fecha de fin."
+              : cargando
+                ? "Cargando equipos…"
+                : "No hay equipos con estos filtros."
+          }
         />
       </div>
 

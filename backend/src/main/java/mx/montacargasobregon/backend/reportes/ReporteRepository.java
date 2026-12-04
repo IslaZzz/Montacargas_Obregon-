@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.reportes;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -88,6 +89,14 @@ public interface ReporteRepository extends Repository<Renta, Long> {
           and r.fechaInicio between :desde and :hasta
         """)
     List<LocalDate> iniciosDeRentaEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    // Ganancias (criterio 7): lo que se pagó de los contratos en el periodo
+    @Query("select coalesce(sum(p.monto), 0) from Pago p where p.fecha between :desde and :hasta")
+    BigDecimal pagosEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    // Ganancias (criterio 7): lo que se cobró por daños o reparaciones en el periodo (HU17)
+    @Query("select coalesce(sum(c.monto), 0) from Cobro c where c.fecha between :desde and :hasta")
+    BigDecimal cobrosEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
     @Query("select c.nombre from Categoria c where c.id = :id")
     Optional<String> nombreDeCategoria(@Param("id") Long id);
