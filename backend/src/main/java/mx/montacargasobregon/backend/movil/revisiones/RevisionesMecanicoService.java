@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import mx.montacargasobregon.backend.avisos.servicio.AvisoOperacionService;
 import mx.montacargasobregon.backend.equipos.modelo.CapturaCampo;
 import mx.montacargasobregon.backend.equipos.modelo.DefinicionCampo;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
@@ -26,6 +27,7 @@ import mx.montacargasobregon.backend.movil.fotos.OrigenFoto;
 import mx.montacargasobregon.backend.movil.sesion.PersonalActual;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoInspeccion;
 import mx.montacargasobregon.backend.revisiones.modelo.EstadoRevision;
+import mx.montacargasobregon.backend.revisiones.modelo.ResultadoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.Revision;
 import mx.montacargasobregon.backend.revisiones.modelo.TipoRevision;
 import mx.montacargasobregon.backend.revisiones.modelo.ValorRevision;
@@ -46,13 +48,16 @@ public class RevisionesMecanicoService {
     private final RevisionService revisionServicio;
     private final FotoService fotoServicio;
     private final DefinicionCampoRepository campoRepositorio;
+    private final AvisoOperacionService avisos;
 
     public RevisionesMecanicoService(RevisionRepository repositorio, RevisionService revisionServicio,
-                                     FotoService fotoServicio, DefinicionCampoRepository campoRepositorio) {
+                                     FotoService fotoServicio, DefinicionCampoRepository campoRepositorio,
+                                     AvisoOperacionService avisos) {
         this.repositorio = repositorio;
         this.revisionServicio = revisionServicio;
         this.fotoServicio = fotoServicio;
         this.campoRepositorio = campoRepositorio;
+        this.avisos = avisos;
     }
 
     /** Sus revisiones por hacer; tipo null trae salidas y regresos. */
@@ -83,7 +88,7 @@ public class RevisionesMecanicoService {
     /**
      * Guarda lo que llenó el mecánico y termina la revisión. Pide los campos obligatorios de la categoría,
      * el detalle de las inspecciones que no están bien y las fotos obligatorias.
-     * Una inspección en falla crea el mantenimiento con esas fallas.
+     * Una inspección en falla crea el mantenimiento con esas fallas. Al final se avisa a la oficina.
      */
     @Transactional
     public RevisionTerminadaResponse terminar(Long id, PersonalActual personal, CapturaRevisionRequest datos) {
@@ -99,13 +104,61 @@ public class RevisionesMecanicoService {
         valores.addAll(fotosTomadas(id, campos));
 
         revision.registrarValores(valores, limpiar(datos.notas()));
-        revisionServicio.aplicarResultado(revision, descripcionDeFallas(revision));
+        String fallas = descripcionDeFallas(revision);
+        revisionServicio.aplicarResultado(revision, fallas);
+        avisarOficina(revision, fallas);
 
         return new RevisionTerminadaResponse(revision.getId(), revision.getEquipoRenta().getEquipo().getNumeroUnidad(),
                 revision.getTipo(), revision.getResultado());
     }
 
     // ---- apoyo ----
+
+    /**
+     * OHU07 y OHU16: la salida avisa que el equipo quedó listo o que tiene falla;
+     * el regreso avisa solo si algún punto empeoró respecto a la salida o hubo falla.
+     */
+    private void avisarOficina(Revision revision, String fallas) {
+        boolean conFalla = revision.getResultado() == ResultadoRevision.REQUIERE_MANTENIMIENTO;
+        if (revision.getTipo() == TipoRevision.SALIDA) {
+            if (conFalla) {
+                avisos.fallaReportada(revision, fallas);
+            } else {
+                avisos.equipoListo(revision);
+            }
+            return;
+        }
+        List<String> empeoraron = puntosQueEmpeoraron(revision, valoresDeSalida(revision));
+        if (conFalla || !empeoraron.isEmpty()) {
+            avisos.regresoConDanos(revision, empeoraron, conFalla);
+        }
+    }
+
+    /** "Llantas: de Bien a Atención" por cada inspección que regresó peor que como salió. */
+    static List<String> puntosQueEmpeoraron(Revision regreso, List<ValorRevision> salida) {
+        Map<String, EstadoInspeccion> alSalir = new HashMap<>();
+        for (ValorRevision v : salida) {
+            if (v.getEstado() != null) {
+                alSalir.put(v.getNombre(), v.getEstado());
+            }
+        }
+        List<String> cambios = new ArrayList<>();
+        for (ValorRevision v : regreso.getValores()) {
+            EstadoInspeccion antes = alSalir.get(v.getNombre());
+            if (v.getEstado() != null && antes != null && v.getEstado().ordinal() > antes.ordinal()) {
+                cambios.add(v.getNombre() + ": de " + nombreDe(antes) + " a " + nombreDe(v.getEstado()));
+            }
+        }
+        return cambios;
+    }
+
+    private static String nombreDe(EstadoInspeccion estado) {
+        return switch (estado) {
+            case BIEN -> "Bien";
+            case ATENCION -> "Atención";
+            case FALLA -> "Falla";
+        };
+    }
 
     /** OHU16: en un regreso, lo que se anotó en la revisión de salida del mismo equipo en la misma renta. */
     private List<ValorRevision> valoresDeSalida(Revision revision) {

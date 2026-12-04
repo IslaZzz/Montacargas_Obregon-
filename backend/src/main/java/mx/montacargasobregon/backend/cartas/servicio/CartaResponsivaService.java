@@ -77,6 +77,11 @@ public class CartaResponsivaService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Solo se puede generar la carta de una renta Programada.");
         }
+        // La carta lleva el día de entrega: se genera hasta que se confirma con el cliente
+        if (!renta.isEntregaConfirmada()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Confirma la entrega con el cliente antes de generar la carta.");
+        }
         CartaResponsiva carta = cartas.findByRentaId(rentaId).orElse(null);
         if (carta != null && carta.getEstado() == EstadoCarta.FIRMADA) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -270,9 +275,9 @@ public class CartaResponsivaService {
         boolean puedeFirmar = carta.tieneArchivo() && !firmada && RENTAS_QUE_SE_FIRMAN.contains(renta.getEstado());
         FirmaCarta firma = firmada && carta.getTipoFirma() != null
                 ? new FirmaCarta(carta.getTipoFirma(), carta.getFechaFirma(), carta.getFirmante(),
-                        carta.getFirmaRegistradaPor(), carta.getFirmaRegistradaRol(), carta.getFirmaRegistradaEn(),
-                        carta.tieneArchivoFirmado() ? carta.nombreArchivoFirmado() : null,
-                        carta.getTipoArchivoFirmado())
+                carta.getFirmaRegistradaPor(), carta.getFirmaRegistradaRol(), carta.getFirmaRegistradaEn(),
+                carta.tieneArchivoFirmado() ? carta.nombreArchivoFirmado() : null,
+                carta.getTipoArchivoFirmado())
                 : null;
 
         // Solo se compara si se sabe con qué datos se generó (las cartas de prueba no lo guardan)

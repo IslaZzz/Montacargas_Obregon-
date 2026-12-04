@@ -38,8 +38,8 @@ public class HistorialRentasService {
 
         Set<Long> rentados = new HashSet<>(
                 repositorio.equiposRentadosEntre(periodo.atDay(1), periodo.atEndOfMonth()));
-        // Disponibles: los de la flotilla que no salieron ningún día del mes
-        int disponibles = (int) repositorio.equiposDeLaFlotilla().stream()
+        // Disponibles: los operativos que no salieron ningún día del mes; uno en mantenimiento no cuenta
+        int disponibles = (int) repositorio.equiposOperativos().stream()
                 .filter(id -> !rentados.contains(id))
                 .count();
 

@@ -21,5 +21,5 @@ public record CrearCotizacionRequest(
         @Size(max = 100, message = "El contacto admite máximo 100 caracteres") String contactoObra,
         @NotBlank(message = "Escribe el teléfono del contacto")
         @Pattern(regexp = "\\d{10}", message = "El teléfono debe tener 10 dígitos") String telefonoContacto,
-        @NotEmpty(message = "Agrega al menos un equipo") List<@NotNull Long> equipoIds) {
+        @NotEmpty(message = "Agrega al menos un equipo") List<@NotNull Long> equipoIds, Long solicitudId) {
 }

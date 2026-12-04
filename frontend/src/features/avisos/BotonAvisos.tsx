@@ -5,15 +5,17 @@ import type { ApartadoProximo, AvisoDescuento } from "./avisosTypes";
 import {
   accionCarta,
   claveAviso,
-  nombreCarta,
   rutaCarta,
   textoInicio,
+  textoPendiente,
   unidades,
 } from "./avisosUtils";
 import { useApartadosProximos } from "./useApartadosProximos";
 import { useAvisosDescuento } from "./useAvisosDescuento";
 import { useAvisosOperacion } from "./useAvisosOperacion";
+import { useAvisosSolicitudes } from "./useAvisosSolicitudes";
 import ItemAvisoOperacion from "./ItemAvisoOperacion";
+import ItemAvisoSolicitud from "./ItemAvisoSolicitud";
 import ItemRecoleccionProxima from "./ItemRecoleccionProxima";
 import { claveRecoleccion, useRecoleccionesProximas } from "./useRecoleccionesProximas";
 import "../../styles/apartados/panel-avisos.css";
@@ -45,7 +47,7 @@ function ItemAviso({ aviso, nuevo, onIr }: ItemAvisoProps) {
           {aviso.equipos.length > 0 && `, ${unidades(aviso)}`}
         </p>
         <p>
-          {inicio}, carta {nombreCarta(aviso).toLowerCase()}
+          {inicio}, {textoPendiente(aviso)}
         </p>
         <Link
           to={rutaCarta(aviso)}
@@ -121,6 +123,7 @@ export default function BotonAvisos() {
   const descuentos = useAvisosDescuento();
   const operacion = useAvisosOperacion();
   const recolecciones = useRecoleccionesProximas();
+  const solicitudes = useAvisosSolicitudes();
   const [abierto, setAbierto] = useState(false);
   const contenedor = useRef<HTMLDivElement>(null);
 
@@ -142,13 +145,19 @@ export default function BotonAvisos() {
   }, [abierto]);
 
   const nuevos = new Set(noLeidos.map(claveAviso));
-  const cantidad = noLeidos.length + descuentos.noLeidos + operacion.noLeidos + recolecciones.noLeidos;
+  const cantidad =
+    noLeidos.length +
+    descuentos.noLeidos +
+    operacion.noLeidos +
+    recolecciones.noLeidos +
+    solicitudes.noLeidos;
 
   const marcarTodos = () => {
     marcarComoLeidos();
     descuentos.marcarComoLeidos();
     operacion.marcarComoLeidos();
     recolecciones.marcarComoLeidos();
+    solicitudes.marcarComoLeidos();
   };
 
   return (
@@ -197,7 +206,8 @@ export default function BotonAvisos() {
           ) : apartados.length === 0 &&
             descuentos.avisos.length === 0 &&
             operacion.avisos.length === 0 &&
-            recolecciones.recolecciones.length === 0 ? (
+            recolecciones.recolecciones.length === 0 &&
+            solicitudes.avisos.length === 0 ? (
             <p className="panel-avisos-mensaje">
               <span className="material-symbols-rounded" aria-hidden="true">
                 check_circle
@@ -207,6 +217,20 @@ export default function BotonAvisos() {
           ) : (
             <ul className="panel-avisos-lista">
               {sinLeerPrimero([
+                ...solicitudes.avisos.map((s) => ({
+                  nuevo: solicitudes.esNuevo(s.id),
+                  elemento: (
+                    <ItemAvisoSolicitud
+                      key={`solicitud-${s.id}`}
+                      solicitud={s}
+                      nuevo={solicitudes.esNuevo(s.id)}
+                      onIr={() => {
+                        solicitudes.marcarLeido(s.id);
+                        setAbierto(false);
+                      }}
+                    />
+                  ),
+                })),
                 ...recolecciones.recolecciones.map((r) => ({
                   nuevo: recolecciones.nuevas.has(claveRecoleccion(r)),
                   elemento: (

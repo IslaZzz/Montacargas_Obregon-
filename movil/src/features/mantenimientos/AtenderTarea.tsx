@@ -19,10 +19,42 @@ import { mensajeDeError } from "../../services/api";
 import { listarFotos, subirFoto } from "../../services/fotosApi";
 import type { Foto } from "../../services/fotosApi";
 import { atenderTarea } from "./mantenimientosApi";
-import { posicionDeTarea } from "./mantenimientosTypes";
+import { NOMBRE_ESTADO, TONO_ESTADO, posicionDeTarea } from "./mantenimientosTypes";
 import { useMantenimiento } from "./useMantenimiento";
 
-/** OHU19: registrar lo que se hizo en una tarea. Si ya estaba atendida, se corrige. */
+// Lo escrito en la tarea se guarda en el celular hasta que se guarda la atención; las fotos ya quedan en el servidor
+type Borrador = { trabajo: string; refacciones: string; tiempo: string; observaciones: string };
+const claveBorrador = (tareaId: number) => `borrador-tarea-${tareaId}`;
+
+function leerBorrador(tareaId: number): Borrador | null {
+  try {
+    const texto = localStorage.getItem(claveBorrador(tareaId));
+    return texto ? (JSON.parse(texto) as Borrador) : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarBorrador(tareaId: number, borrador: Borrador) {
+  try {
+    localStorage.setItem(claveBorrador(tareaId), JSON.stringify(borrador));
+  } catch {
+    // Sin almacenamiento la tarea sigue funcionando, solo sin borrador
+  }
+}
+
+function borrarBorrador(tareaId: number) {
+  try {
+    localStorage.removeItem(claveBorrador(tareaId));
+  } catch {
+    // Nada que hacer
+  }
+}
+
+/**
+ * OHU19: registrar lo que se hizo en una tarea. Si ya estaba atendida, se corrige.
+ * Pide el trabajo realizado y las 4 fotos (criterios 8, 11 a 13).
+ */
 export default function AtenderTarea() {
   const navigate = useNavigate();
   const { id, mantenimiento, tarea, error } = useMantenimiento();
@@ -35,18 +67,26 @@ export default function AtenderTarea() {
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [borradorListo, setBorradorListo] = useState(false); // Ya se cargó el borrador; desde aquí se guarda
 
-  // Si se va a corregir, el formulario empieza con lo que ya se había guardado
+  // Empieza con el borrador si hay uno; si no, con lo que ya se había guardado al atenderla
   useEffect(() => {
     if (!tarea) return;
-    setTrabajo(tarea.trabajoRealizado ?? "");
-    setRefacciones(tarea.refacciones ?? "");
-    setTiempo(tarea.tiempoInvertido ?? "");
-    setObservaciones(tarea.observaciones ?? "");
+    const borrador = leerBorrador(tarea.id);
+    setTrabajo(borrador?.trabajo ?? tarea.trabajoRealizado ?? "");
+    setRefacciones(borrador?.refacciones ?? tarea.refacciones ?? "");
+    setTiempo(borrador?.tiempo ?? tarea.tiempoInvertido ?? "");
+    setObservaciones(borrador?.observaciones ?? tarea.observaciones ?? "");
+    setBorradorListo(true);
     listarFotos("TAREA_MANTENIMIENTO", tarea.id)
       .then((subidas) => setFotos(Object.fromEntries(subidas.map((f) => [f.etiqueta, f]))))
       .catch(() => setFotos({}));
   }, [tarea]);
+
+  // Cada cambio queda en el borrador, así que salir con la flecha no pierde lo escrito
+  useEffect(() => {
+    if (tarea && borradorListo) guardarBorrador(tarea.id, { trabajo, refacciones, tiempo, observaciones });
+  }, [tarea, borradorListo, trabajo, refacciones, tiempo, observaciones]);
 
   const volver = `/mantenimientos/${id}`;
 
@@ -59,10 +99,20 @@ export default function AtenderTarea() {
   }
 
   const editando = tarea.estado === "ATENDIDA";
+  const fotosFaltantes = mantenimiento.fotosPorTarea.filter((n) => !fotos[n]).length;
+  const camposFaltantes = trabajo.trim() ? 0 : 1;
+
+  // "Faltan 1 campo y 2 fotos"
+  function textoFaltantes(): string {
+    const partes = [];
+    if (camposFaltantes > 0) partes.push(`${camposFaltantes} campo`);
+    if (fotosFaltantes > 0) partes.push(`${fotosFaltantes} foto${fotosFaltantes === 1 ? "" : "s"}`);
+    return partes.length === 0 ? "Completo" : `Falta${camposFaltantes + fotosFaltantes === 1 ? "" : "n"} ${partes.join(" y ")}`;
+  }
 
   async function guardar() {
     if (!tarea) return;
-    if (!trabajo.trim()) {
+    if (camposFaltantes > 0 || fotosFaltantes > 0) {
       setIntentado(true);
       return;
     }
@@ -75,6 +125,7 @@ export default function AtenderTarea() {
         tiempoInvertido: tiempo.trim() || null,
         observaciones: observaciones.trim() || null,
       });
+      borrarBorrador(tarea.id);
       navigate(volver, conNotificacion(editando ? "Cambios guardados" : `${tarea.titulo}: atendida`));
     } catch (e) {
       setFallo(mensajeDeError(e, "No se pudo guardar la atención."));
@@ -85,12 +136,20 @@ export default function AtenderTarea() {
   return (
     <Pantalla
       barraSuperior={
-        <BarraSuperior atras={volver} titulo={`Equipo ${mantenimiento.unidad}`} chip={<Chip tono="azul">En curso</Chip>} />
+        <BarraSuperior
+          atras={volver}
+          titulo={`Equipo ${mantenimiento.unidad}`}
+          chip={
+            <Chip tono={TONO_ESTADO[mantenimiento.estado] ?? "azul"}>
+              {NOMBRE_ESTADO[mantenimiento.estado] ?? "En curso"}
+            </Chip>
+          }
+        />
       }
       barraAccion={
         <BarraAccion
           progreso={{
-            texto: posicionDeTarea(mantenimiento, tarea),
+            texto: `${posicionDeTarea(mantenimiento, tarea)}. ${textoFaltantes()}`,
             valor: (mantenimiento.tareas.findIndex((t) => t.id === tarea.id) + 1) / mantenimiento.tareas.length,
           }}
         >
@@ -120,7 +179,7 @@ export default function AtenderTarea() {
         </ListaDatos>
       </Tarjeta>
 
-      {tarea.incidencia && !editando && (
+      {tarea.incidencia && (
         <Aviso tipo="error" titulo="Tiene una incidencia">
           {tarea.incidencia}
         </Aviso>
@@ -150,9 +209,11 @@ export default function AtenderTarea() {
         onCambio={setTiempo}
       />
       <CampoFotos
-        etiqueta="Fotos de esta tarea (opcional)"
+        etiqueta="Fotos de esta tarea"
+        obligatorio
         requeridas={mantenimiento.fotosPorTarea}
         subidas={fotos}
+        error={intentado && fotosFaltantes > 0 ? "Toma las 4 fotos de la tarea" : undefined}
         onSubir={async (etiqueta, archivo) => {
           const foto = await subirFoto("TAREA_MANTENIMIENTO", tarea.id, etiqueta, archivo);
           setFotos((actual) => ({ ...actual, [etiqueta]: foto }));
@@ -160,12 +221,11 @@ export default function AtenderTarea() {
       />
       <CampoNota etiqueta="Observaciones (opcional)" valor={observaciones} onCambio={setObservaciones} maximo={500} />
 
-      {!editando && (
-        <button type="button" className="boton-texto" onClick={() => navigate(`${volver}/tareas/${tarea.id}/incidencia`)}>
-          <Icono nombre="report" />
-          No puedo completar esta tarea
-        </button>
-      )}
+      {/* F-50: también en "Editar tarea", por si se dio por atendida por error */}
+      <button type="button" className="boton-texto" onClick={() => navigate(`${volver}/tareas/${tarea.id}/incidencia`)}>
+        <Icono nombre="report" />
+        No puedo completar esta tarea
+      </button>
     </Pantalla>
   );
 }

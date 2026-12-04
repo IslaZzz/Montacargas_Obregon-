@@ -150,6 +150,13 @@
   outline: 2px solid var(--secondary-mint);
   outline-offset: 2px;
 }
+/* Al editar, el puesto se ve pero no se cambia */
+.personal-tipo:has(input:disabled) {
+  cursor: default;
+}
+.personal-tipo:has(input:disabled):not(.personal-tipo-elegido) {
+  opacity: 0.5;
+}
 .personal-tipos[aria-invalid="true"] .personal-tipo {
   border-color: var(--warning-red-outline);
 }

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,6 +42,8 @@ import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.modelo.TipoMantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.repositorio.MantenimientoRepository;
 import mx.montacargasobregon.backend.mantenimientos.servicio.MantenimientoService;
+import mx.montacargasobregon.backend.movil.fotos.FotoService;
+import mx.montacargasobregon.backend.movil.fotos.OrigenFoto;
 import mx.montacargasobregon.backend.movil.sesion.PersonalActual;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.personal.modelo.TipoPersonal;
@@ -63,6 +66,9 @@ class MantenimientosMecanicoServiceTest {
     @Mock
     private AvisoOperacionService avisos;
 
+    @Mock
+    private FotoService fotoServicio;
+
     private MantenimientosMecanicoService servicio;
 
     private final Personal rafael = personal(1L, "MEC-10");
@@ -71,7 +77,7 @@ class MantenimientosMecanicoServiceTest {
 
     @BeforeEach
     void setUp() {
-        servicio = new MantenimientosMecanicoService(repositorio, mantenimientoServicio, avisos);
+        servicio = new MantenimientosMecanicoService(repositorio, mantenimientoServicio, avisos, fotoServicio);
 
         // Una revisión de salida con una falla y una inspección en atención
         Categoria montacargas = new Categoria("Montacargas");
@@ -114,12 +120,13 @@ class MantenimientosMecanicoServiceTest {
     }
 
     @Test
-    void abrirloLoDejaEnCursoConLoQueSeAnotoEnLaRevision() {
+    void abrirloNoLoIniciaPeroTraeLoQueSeAnotoEnLaRevision() {
         when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
 
         DetalleMantenimientoMecanicoResponse detalle = servicio.iniciar(70L, actual);
 
-        assertEquals(EstadoMantenimiento.EN_PROCESO, mantenimiento.getEstado());
+        // F-44: solo leerlo no lo inicia; sigue como nuevo
+        assertEquals(EstadoMantenimiento.ASIGNADO, mantenimiento.getEstado());
         assertEquals(4, detalle.revision().size());
         assertEquals("1284.5", detalle.revision().get(0).valor());
         assertFalse(detalle.puedeFinalizar());
@@ -130,6 +137,8 @@ class MantenimientosMecanicoServiceTest {
         when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
 
         servicio.atender(70L, 100L, actual, new AtenderTareaRequest("Cambio de manguera", "Manguera 1/2\"", "1 h", null));
+        // F-44: la primera atención es la que lo inicia
+        assertEquals(EstadoMantenimiento.EN_PROCESO, mantenimiento.getEstado());
         DetalleMantenimientoMecanicoResponse detalle =
                 servicio.atender(70L, 101L, actual, new AtenderTareaRequest("Rotación de llantas", null, null, " "));
 
@@ -139,6 +148,20 @@ class MantenimientosMecanicoServiceTest {
 
         servicio.finalizar(70L, actual);
         verify(mantenimientoServicio).terminar(70L);
+    }
+
+    @Test
+    void sinLasCuatroFotosLaTareaNoSeAtiende() {
+        when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
+        doThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Faltan fotos: Refacción, Detalle."))
+                .when(fotoServicio).verificarCompletas(OrigenFoto.TAREA_MANTENIMIENTO, 100L,
+                        MantenimientosMecanicoService.FOTOS_POR_TAREA);
+
+        assertThrows(ResponseStatusException.class, () -> servicio.atender(70L, 100L, actual,
+                new AtenderTareaRequest("Cambio de manguera", null, null, null)));
+
+        assertEquals(EstadoTarea.PENDIENTE, mantenimiento.getTareas().get(0).getEstado());
+        assertEquals(EstadoMantenimiento.ASIGNADO, mantenimiento.getEstado());
     }
 
     @Test
@@ -173,20 +196,24 @@ class MantenimientosMecanicoServiceTest {
         TareaMantenimiento llanta = mantenimiento.getTareas().get(1);
         assertEquals(EstadoTarea.PENDIENTE, llanta.getEstado());
         assertEquals("No hay llanta en almacén", llanta.getIncidencia());
-        assertEquals(EstadoMantenimiento.ASIGNADO, mantenimiento.getEstado());
+        // Avisar también es capturar algo: el mantenimiento queda en curso
+        assertEquals(EstadoMantenimiento.EN_PROCESO, mantenimiento.getEstado());
         verify(avisos).tareaNoCompletada(mantenimiento, llanta, "No hay llanta en almacén");
     }
 
     @Test
-    void unaTareaYaAtendidaNoSeReportaNiSeAvisa() {
+    void unaTareaAtendidaPorErrorRegresaAPendienteYAvisa() {
         when(repositorio.findById(70L)).thenReturn(Optional.of(mantenimiento));
         servicio.atender(70L, 101L, actual, new AtenderTareaRequest("Rotación de llantas", null, null, null));
 
-        ResponseStatusException error = assertThrows(ResponseStatusException.class,
-                () -> servicio.reportarIncidencia(70L, 101L, actual, new IncidenciaRequest("No hay llanta")));
+        servicio.reportarIncidencia(70L, 101L, actual, new IncidenciaRequest("No hay llanta"));
 
-        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
-        verify(avisos, never()).tareaNoCompletada(any(), any(), any());
+        // F-50: vuelve a pendiente, conserva lo capturado y la oficina se entera
+        TareaMantenimiento llanta = mantenimiento.getTareas().get(1);
+        assertEquals(EstadoTarea.PENDIENTE, llanta.getEstado());
+        assertEquals("Rotación de llantas", llanta.getTrabajoRealizado());
+        assertEquals("No hay llanta", llanta.getIncidencia());
+        verify(avisos).tareaNoCompletada(mantenimiento, llanta, "No hay llanta");
     }
 
     @Test

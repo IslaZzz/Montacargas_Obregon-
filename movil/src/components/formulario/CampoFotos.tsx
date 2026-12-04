@@ -61,6 +61,8 @@ export default function CampoFotos({ etiqueta, requeridas, subidas, onSubir, obl
                 />
               </span>
               <span className="foto-nombre">{subiendo === nombre ? "Subiendo…" : nombre}</span>
+              {/* Si se intentó guardar sin ella, la casilla dice que es obligatoria */}
+              {!foto && error && subiendo !== nombre && <span className="foto-obligatoria">Obligatoria</span>}
             </label>
           );
         })}

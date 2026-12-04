@@ -33,6 +33,9 @@ import mx.montacargasobregon.backend.revisiones.repositorio.RevisionRepository;
 @Service
 public class RevisionService {
 
+    /** Días que tiene un mantenimiento nacido en una devolución para quedar listo (R-14). */
+    static final int DIAS_LIMITE_REGRESO = 7;
+
     private final RevisionRepository repositorio;
     private final PersonalService personalServicio;
     private final MantenimientoRepository mantenimientoRepositorio;
@@ -131,8 +134,10 @@ public class RevisionService {
 
         if (requiereMantenimiento) {
             equipoRenta.getEquipo().cambiarEstado(EstadoEquipo.EN_MANTENIMIENTO);
-            // En la salida tiene que quedar antes de la entrega; en la entrada no hay fecha
-            LocalDateTime limite = revision.getTipo() == TipoRevision.SALIDA ? revision.getFechaProgramada() : null;
+            // En la salida tiene que quedar antes de la entrega; en la entrada, DIAS_LIMITE_REGRESO días después
+            LocalDateTime limite = revision.getTipo() == TipoRevision.SALIDA
+                    ? revision.getFechaProgramada()
+                    : LocalDateTime.now().plusDays(DIAS_LIMITE_REGRESO);
             mantenimientoRepositorio.save(Mantenimiento.deRevision(revision, descripcionFalla, limite));
         }
 

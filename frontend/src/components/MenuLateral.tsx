@@ -32,6 +32,10 @@ const opciones: Opcion[] = [
     icono: "event_available",
   },
   { texto: "Cotizaciones", ruta: "/cotizaciones", icono: "description" },
+  // Contratos y rentas (HU-34)
+  { texto: "Contratos", ruta: "/contratos", icono: "contract" },
+  // Lo que piden los clientes desde la página pública
+  { texto: "Solicitudes", ruta: "/solicitudes", icono: "inbox" },
   { texto: "Revisiones", ruta: "/revisiones", icono: "fact_check" },
   { texto: "Traslados", ruta: "/traslados", icono: "swap_horiz" },
   { texto: "Mantenimientos", ruta: "/mantenimientos", icono: "build" },

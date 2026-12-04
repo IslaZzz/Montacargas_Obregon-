@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import mx.montacargasobregon.backend.avisos.modelo.AvisoOperacion;
+import mx.montacargasobregon.backend.avisos.modelo.TipoAvisoOperacion;
 
 public interface AvisoOperacionRepository extends JpaRepository<AvisoOperacion, Long> {
 
@@ -29,4 +30,10 @@ public interface AvisoOperacionRepository extends JpaRepository<AvisoOperacion, 
     @Modifying(clearAutomatically = true)
     @Query("update AvisoOperacion a set a.leido = true where a.personal.id = :personalId and a.leido = false")
     int marcarLeidosDePersonal(@Param("personalId") Long personalId);
+
+    /** Borra los avisos de una persona con ese tipo y título; sirve para quitar los que ya no son ciertos. */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AvisoOperacion a where a.personal.id = :personalId and a.tipo = :tipo and a.titulo = :titulo")
+    int borrarDePersonal(@Param("personalId") Long personalId, @Param("tipo") TipoAvisoOperacion tipo,
+                         @Param("titulo") String titulo);
 }

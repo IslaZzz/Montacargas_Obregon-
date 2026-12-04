@@ -48,3 +48,17 @@ export function hoyTexto() {
   const dos = (n: number) => String(n).padStart(2, "0");
   return `${hoy.getFullYear()}-${dos(hoy.getMonth() + 1)}-${dos(hoy.getDate())}`;
 }
+
+// "2026-10-09" → "2026-10-08"
+export function diaAnterior(texto: string) {
+  const f = aFecha(texto);
+  f.setDate(f.getDate() - 1);
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
+}
+
+// Hora actual como la usa un <input type="time">
+export function horaActual() {
+  const ahora = new Date();
+  return `${String(ahora.getHours()).padStart(2, "0")}:${String(ahora.getMinutes()).padStart(2, "0")}`;
+}

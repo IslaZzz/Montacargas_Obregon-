@@ -87,18 +87,18 @@ class DetalleRentaServiceTest {
         @BeforeEach
         void setUp() {
                 servicio = new DetalleRentaService(
-                                rentaRepositorio, trasladoRepositorio, avanceRenta, contratoRepositorio,
-                                cobroRepositorio, revisionRepositorio);
+                        rentaRepositorio, trasladoRepositorio, avanceRenta, contratoRepositorio,
+                        cobroRepositorio, revisionRepositorio);
 
                 Cliente cliente = new Cliente("Ramón", "Gutiérrez", null, "Industrias Cajeme",
-                                "6441000001", "compras@industriascajeme.mx", LocalDate.of(2026, 1, 1));
+                        "6441000001", "compras@industriascajeme.mx", LocalDate.of(2026, 1, 1));
                 renta = RentaDePrueba.nueva("R-2091", cliente, LocalDate.of(2030, 9, 23), LocalDate.of(2030, 10, 9),
-                                "Calle Sufragio Efectivo 300", "Ramón Gutiérrez", "6441000001");
+                        "Calle Sufragio Efectivo 300", "Ramón Gutiérrez", "6441000001");
                 ReflectionTestUtils.setField(renta, "id", 20L);
 
                 montacargas = new Categoria("Montacargas");
                 Modelo modelo = new Modelo("8FGU25", "Toyota", "TOY-8FGU25", null, new BigDecimal("1500"),
-                                montacargas);
+                        montacargas);
                 mc030 = new Equipo("MC-030", "SN-030", 2021, modelo);
                 ReflectionTestUtils.setField(mc030, "id", 1L);
                 Equipo mc031 = new Equipo("MC-031", "SN-031", 2021, modelo);
@@ -118,8 +118,8 @@ class DetalleRentaServiceTest {
 
         private void conRecoleccion(Traslado traslado) {
                 when(trasladoRepositorio.findFirstByRentaAndTipoAndEstadoNotOrderByIdDesc(
-                                renta, TipoTraslado.RECOLECCION, EstadoTraslado.CANCELADO))
-                                .thenReturn(Optional.ofNullable(traslado));
+                        renta, TipoTraslado.RECOLECCION, EstadoTraslado.CANCELADO))
+                        .thenReturn(Optional.ofNullable(traslado));
         }
 
         @Test
@@ -137,9 +137,10 @@ class DetalleRentaServiceTest {
                 assertEquals(EstadoRenta.EN_CURSO, detalle.estado());
                 // El equipo cancelado no se muestra
                 assertEquals(List.of("MC-030"),
-                                detalle.equipos().stream().map(DetalleRentaResponse.EquipoDeRenta::numeroUnidad)
-                                                .toList());
+                        detalle.equipos().stream().map(DetalleRentaResponse.EquipoDeRenta::numeroUnidad)
+                                .toList());
                 assertEquals("Toyota 8FGU25", detalle.equipos().get(0).equipo());
+                assertEquals("SN-030", detalle.equipos().get(0).numeroSerie());
                 assertEquals("TR-0091", detalle.trasladoRecoleccion().folio());
                 assertEquals("Luis Valenzuela", detalle.trasladoRecoleccion().responsable());
         }
@@ -183,10 +184,10 @@ class DetalleRentaServiceTest {
                 LocalDateTime nuevoDesde = DESDE.plusDays(1);
                 LocalDateTime nuevoHasta = HASTA.plusDays(1);
                 when(trasladoRepositorio.buscarEmpalmes(100L, nuevoDesde, nuevoHasta, 300L, EstadoTraslado.CANCELADO))
-                                .thenReturn(List.of());
+                        .thenReturn(List.of());
 
                 DetalleRentaResponse detalle = servicio.confirmarRecoleccion(20L,
-                                new HorarioRecoleccionRequest(nuevoDesde, nuevoHasta));
+                        new HorarioRecoleccionRequest(nuevoDesde, nuevoHasta));
 
                 assertEquals(nuevoDesde, renta.getRecoleccionDesde());
                 assertEquals(nuevoHasta, renta.getRecoleccionHasta());
@@ -203,14 +204,14 @@ class DetalleRentaServiceTest {
                 Traslado traslado = recoleccion();
                 traslado.asignarResponsable(operadorLuis);
                 Traslado otro = new Traslado("TR-0095", renta, TipoTraslado.ENTREGA,
-                                DESDE.plusDays(1), HASTA.plusDays(1));
+                        DESDE.plusDays(1), HASTA.plusDays(1));
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
                 conRecoleccion(traslado);
                 when(trasladoRepositorio.buscarEmpalmes(any(), any(), any(), any(), any())).thenReturn(List.of(otro));
 
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                                () -> servicio.confirmarRecoleccion(20L,
-                                                new HorarioRecoleccionRequest(DESDE.plusDays(1), HASTA.plusDays(1))));
+                        () -> servicio.confirmarRecoleccion(20L,
+                                new HorarioRecoleccionRequest(DESDE.plusDays(1), HASTA.plusDays(1))));
 
                 assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
                 assertTrue(ex.getReason().contains("TR-0095"));
@@ -228,8 +229,8 @@ class DetalleRentaServiceTest {
                 conRecoleccion(traslado);
 
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                                () -> servicio.confirmarRecoleccion(20L,
-                                                new HorarioRecoleccionRequest(DESDE.plusDays(1), HASTA.plusDays(1))));
+                        () -> servicio.confirmarRecoleccion(20L,
+                                new HorarioRecoleccionRequest(DESDE.plusDays(1), HASTA.plusDays(1))));
 
                 assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
                 assertEquals(DESDE, traslado.getFechaHoraInicio());
@@ -240,7 +241,7 @@ class DetalleRentaServiceTest {
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
 
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                                () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(DESDE, HASTA)));
+                        () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(DESDE, HASTA)));
 
                 assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
                 verifyNoInteractions(trasladoRepositorio, avanceRenta);
@@ -252,7 +253,7 @@ class DetalleRentaServiceTest {
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
 
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                                () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(HASTA, DESDE)));
+                        () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(HASTA, DESDE)));
 
                 assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
                 verifyNoInteractions(trasladoRepositorio, avanceRenta);
@@ -264,9 +265,9 @@ class DetalleRentaServiceTest {
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
 
                 ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                                () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(
-                                                LocalDateTime.of(2020, 1, 1, 9, 0),
-                                                LocalDateTime.of(2020, 1, 1, 11, 0))));
+                        () -> servicio.confirmarRecoleccion(20L, new HorarioRecoleccionRequest(
+                                LocalDateTime.of(2020, 1, 1, 9, 0),
+                                LocalDateTime.of(2020, 1, 1, 11, 0))));
 
                 assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
                 verifyNoInteractions(trasladoRepositorio, avanceRenta);
@@ -282,12 +283,12 @@ class DetalleRentaServiceTest {
                 ReflectionTestUtils.setField(traslado, "fechaFinReal", LocalDateTime.of(2026, 8, 20, 16, 40));
 
                 DefinicionCampo campo = new DefinicionCampo(montacargas, "Mástil y horquillas",
-                                TipoCampo.INSPECCION, null, true, 1, List.of(), CapturaCampo.REVISION);
+                        TipoCampo.INSPECCION, null, true, 1, List.of(), CapturaCampo.REVISION);
                 Revision rev = new Revision(renta.getEquipos().get(0), TipoRevision.ENTRADA,
-                                LocalDateTime.of(2026, 8, 20, 17, 0));
+                        LocalDateTime.of(2026, 8, 20, 17, 0));
                 rev.registrarValores(
-                                List.of(new ValorRevision(campo, null, EstadoInspeccion.FALLA, "Horquilla doblada")),
-                                "Requiere ajuste");
+                        List.of(new ValorRevision(campo, null, EstadoInspeccion.FALLA, "Horquilla doblada")),
+                        "Requiere ajuste");
 
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
                 conRecoleccion(traslado);
@@ -308,7 +309,7 @@ class DetalleRentaServiceTest {
         void obtener_conRevisionConObservacionesYSinValores_usaNotasComoFallback() {
                 renta.cambiarEstado(EstadoRenta.CERRADA);
                 Revision rev = new Revision(renta.getEquipos().get(0), TipoRevision.ENTRADA,
-                                LocalDateTime.of(2026, 8, 20, 17, 0));
+                        LocalDateTime.of(2026, 8, 20, 17, 0));
                 rev.registrarResultado(ResultadoRevision.CON_OBSERVACIONES, "Golpe en defensa trasera");
 
                 when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
@@ -322,5 +323,101 @@ class DetalleRentaServiceTest {
                 assertNull(detalle.cierreRenta());
                 assertEquals(1, detalle.danosReportados().size());
                 assertEquals("Golpe en defensa trasera", detalle.danosReportados().get(0).descripcion());
+        }
+        // Confirmar la entrega: del día de la cotización (23 sep) a un día antes del fin (8 oct)
+        @Test
+        void confirmarEntrega_guardaElHorarioYProgramaLaEntregaSiYaEstaLista() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+                LocalDateTime desde = LocalDateTime.of(2030, 9, 23, 9, 0);
+                LocalDateTime hasta = LocalDateTime.of(2030, 9, 23, 11, 0);
+
+                DetalleRentaResponse detalle = servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(desde, hasta));
+
+                assertTrue(renta.isEntregaConfirmada());
+                assertEquals(desde, renta.getEntregaDesde());
+                assertEquals(hasta, renta.getEntregaHasta());
+                assertTrue(detalle.entregaConfirmada());
+                verify(avanceRenta).programarEntregaSiEstaLista(renta);
+        }
+
+        @Test
+        void confirmarEntrega_aceptaElDiaAnteriorAlFin() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(
+                        LocalDateTime.of(2030, 10, 8, 9, 0), LocalDateTime.of(2030, 10, 8, 11, 0)));
+
+                assertTrue(renta.isEntregaConfirmada());
+        }
+
+        @Test
+        void confirmarEntrega_rechaza_cuandoEsAntesDelDiaDeLaCotizacion() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                        () -> servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(
+                                LocalDateTime.of(2030, 9, 22, 9, 0), LocalDateTime.of(2030, 9, 22, 11, 0))));
+
+                assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+                assertTrue(ex.getReason().contains("23 de septiembre"));
+                assertTrue(!renta.isEntregaConfirmada());
+                verifyNoInteractions(avanceRenta);
+        }
+
+        @Test
+        void confirmarEntrega_rechaza_cuandoEsElDiaQueTerminaLaRenta() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                        () -> servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(DESDE, HASTA)));
+
+                assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+                assertTrue(ex.getReason().contains("8 de octubre"));
+                verifyNoInteractions(avanceRenta);
+        }
+
+        @Test
+        void confirmarEntrega_rechaza_cuandoLaHoraYaPaso() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                        () -> servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(
+                                LocalDateTime.of(2020, 1, 1, 9, 0), LocalDateTime.of(2020, 1, 1, 11, 0))));
+
+                assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+                assertEquals("Elige una fecha y hora que no hayan pasado", ex.getReason());
+        }
+
+        @Test
+        void confirmarEntrega_rechazaConConflicto_cuandoYaEstaConfirmada() {
+                renta.cambiarEstado(EstadoRenta.PROGRAMADA);
+                renta.confirmarEntrega(LocalDateTime.of(2030, 9, 23, 9, 0), LocalDateTime.of(2030, 9, 23, 11, 0));
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                        () -> servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(
+                                LocalDateTime.of(2030, 9, 24, 9, 0), LocalDateTime.of(2030, 9, 24, 11, 0))));
+
+                assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+                assertEquals(LocalDateTime.of(2030, 9, 23, 9, 0), renta.getEntregaDesde());
+                verifyNoInteractions(avanceRenta);
+        }
+
+        @Test
+        void confirmarEntrega_rechazaConConflicto_cuandoLaRentaYaEstaEnCurso() {
+                renta.cambiarEstado(EstadoRenta.EN_CURSO);
+                when(rentaRepositorio.findById(20L)).thenReturn(Optional.of(renta));
+
+                ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                        () -> servicio.confirmarEntrega(20L, new HorarioRecoleccionRequest(
+                                LocalDateTime.of(2030, 9, 23, 9, 0), LocalDateTime.of(2030, 9, 23, 11, 0))));
+
+                assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+                verifyNoInteractions(avanceRenta);
         }
 }

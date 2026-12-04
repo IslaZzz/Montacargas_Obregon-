@@ -15,6 +15,8 @@ interface Props {
   cliente: string;
   equipos: EquipoDeRenta[];
   danosReportados: DanoReportado[];
+  cobros: Cobro[]; // Los ya registrados, para no repetir el mismo concepto en el mismo equipo
+  fechaInicio: string; // Inicio de la renta: el cobro no puede ser anterior
   onCerrar: () => void;
   onRegistrado: (cobro: Cobro) => void;
 }
@@ -25,46 +27,57 @@ function fechaHoyHermosillo(): string {
   }).format(new Date());
 }
 
-/** Modal centrado para registrar un cobro administrativo por daños o reparaciones (HU17). */
+// "Reparación: Horquilla derecha doblada" a partir de "Mástil y horquillas: Horquilla derecha doblada"
+function conceptoDeDano(descripcion: string): string {
+  const separador = descripcion.indexOf(": ");
+  return "Reparación: " + (separador >= 0 ? descripcion.slice(separador + 2) : descripcion);
+}
+
+const mismoTexto = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Modal centrado para registrar un cobro administrativo por daños o reparaciones (HU17).
+ * F-64 a F-68: el equipo se preselecciona solo si la renta tiene uno; el concepto empieza vacío y
+ * abajo se sugieren los daños reportados de ese equipo que todavía no se cobran.
+ */
 export default function RegistrarCobroModal({
   rentaId,
   folio,
   cliente,
   equipos,
   danosReportados,
+  cobros,
+  fechaInicio,
   onCerrar,
   onRegistrado,
 }: Props) {
   const idFormulario = useId();
   const idEquipo = useId();
   const idMonto = useId();
+  const hoy = fechaHoyHermosillo();
 
-  const primerDano = danosReportados[0] ?? null;
-  const equipoInicial = primerDano
-    ? String(primerDano.equipoId)
-    : equipos.length === 1
-      ? String(equipos[0].id)
-      : "";
-  const conceptoInicial = primerDano ? primerDano.descripcion : "";
-
-  const [equipoId, setEquipoId] = useState(equipoInicial);
-  const [concepto, setConcepto] = useState(conceptoInicial);
-  const [conceptoEditado, setConceptoEditado] = useState(false);
+  const [equipoId, setEquipoId] = useState(equipos.length === 1 ? String(equipos[0].id) : "");
+  const [concepto, setConcepto] = useState("");
   const [monto, setMonto] = useState("");
-  const [fecha, setFecha] = useState(fechaHoyHermosillo);
+  const [fecha, setFecha] = useState(hoy);
 
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  // Ya hay un cobro de ese equipo con ese concepto
+  const yaCobrado = (idEquipo: string, texto: string) =>
+    cobros.some((c) => String(c.equipoId) === idEquipo && mismoTexto(c.concepto, texto));
+
+  // Daños reportados del equipo elegido que todavía no se cobran
+  const sugerencias = danosReportados
+    .filter((d) => String(d.equipoId) === equipoId)
+    .map((d) => conceptoDeDano(d.descripcion))
+    .filter((texto) => !yaCobrado(equipoId, texto));
+
   function cambiarEquipo(nuevoId: string) {
     setEquipoId(nuevoId);
-    setErrores((prev) => ({ ...prev, equipoId: "" }));
-    if (!conceptoEditado) {
-      const danoEquipo = danosReportados.find((d) => String(d.equipoId) === nuevoId);
-      setConcepto(danoEquipo ? danoEquipo.descripcion : "");
-      setErrores((prev) => ({ ...prev, concepto: "" }));
-    }
+    setErrores((prev) => ({ ...prev, equipoId: "", concepto: "" }));
   }
 
   function validar(): Record<string, string> {
@@ -77,15 +90,26 @@ export default function RegistrarCobroModal({
       siguientes.concepto = "El concepto es obligatorio.";
     } else if (conceptoLimpio.length > 250) {
       siguientes.concepto = "El concepto no puede exceder 250 caracteres.";
+    } else if (equipoId && yaCobrado(equipoId, conceptoLimpio)) {
+      const unidad = equipos.find((e) => String(e.id) === equipoId)?.numeroUnidad ?? "este equipo";
+      siguientes.concepto = `Ya hay un cobro de ${unidad} con ese concepto en esta renta.`;
     }
 
     const numeroMonto = Number(monto);
     if (!monto.trim() || !Number.isFinite(numeroMonto) || numeroMonto <= 0) {
       siguientes.monto = "Captura un monto mayor a cero.";
+    } else if (!/^\d+(\.\d{1,2})?$/.test(monto.trim())) {
+      // E-09: máximo dos decimales; no se redondea sin avisar
+      siguientes.monto = "Captura el monto con máximo dos decimales.";
     }
 
+    // E-13: del inicio de la renta a hoy (las fechas "aaaa-mm-dd" se comparan como texto)
     if (!fecha) {
       siguientes.fecha = "La fecha del cobro es obligatoria.";
+    } else if (fecha > hoy) {
+      siguientes.fecha = "La fecha del cobro no puede ser futura.";
+    } else if (fecha < fechaInicio) {
+      siguientes.fecha = "La fecha del cobro no puede ser anterior al inicio de la renta.";
     }
     return siguientes;
   }
@@ -167,9 +191,7 @@ export default function RegistrarCobroModal({
             value={equipoId}
             onChange={(e) => cambiarEquipo(e.target.value)}
           >
-            {equipos.length > 1 && !primerDano && (
-              <option value="">Selecciona un equipo</option>
-            )}
+            {equipos.length > 1 && <option value="">Selecciona un equipo</option>}
             {equipos.map((eq) => (
               <option key={eq.id} value={eq.id}>
                 {eq.numeroUnidad}, {eq.equipo}
@@ -194,10 +216,28 @@ export default function RegistrarCobroModal({
           error={errores.concepto}
           onChange={(valor) => {
             setConcepto(valor);
-            setConceptoEditado(true);
             setErrores((prev) => ({ ...prev, concepto: "" }));
           }}
         />
+
+        {sugerencias.length > 0 && (
+          <div className="cobro-sugerencias">
+            <span className="cobro-sugerencias-titulo">Daños reportados sin cobrar:</span>
+            {sugerencias.map((texto) => (
+              <button
+                key={texto}
+                type="button"
+                className="cobro-sugerencia"
+                onClick={() => {
+                  setConcepto(texto);
+                  setErrores((prev) => ({ ...prev, concepto: "" }));
+                }}
+              >
+                {texto}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="cobro-modal-fila">
           <div className="campo">
@@ -236,6 +276,8 @@ export default function RegistrarCobroModal({
             etiqueta="Fecha del cobro"
             obligatorio
             type="date"
+            min={fechaInicio}
+            max={hoy}
             value={fecha}
             error={errores.fecha}
             onChange={(valor) => {

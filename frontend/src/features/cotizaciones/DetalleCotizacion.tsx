@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Chip from "../../components/chips";
 import Modal from "../../components/Modal";
 import { useTitulo } from "../../hooks/useTitulo";
-import { ErrorApi } from "../../services/apiClient";
 import {
   aFecha,
   formatoFecha,
@@ -13,6 +12,7 @@ import {
   formatoDireccion,
   formatoTelefono,
 } from "../../utils/formato";
+import { ErrorApi } from "../../services/apiClient";
 import { ESTADOS_CONTRATO } from "../contratos/contratosUtils";
 import BotonVerPdf from "./BotonVerPdf";
 import { cambiarEstadoCotizacion, obtenerCotizacion } from "./cotizacionesApi";
@@ -165,9 +165,12 @@ export default function DetalleCotizacion() {
       }
       setCotizacion(actualizada);
       setRecienMarcada(true);
-    } catch {
+    } catch (err) {
+      // Un 409 trae su motivo, por ejemplo que otro contrato ya apartó un equipo (SCRUM-113)
       setError(
-        "No se pudo guardar la respuesta del cliente. Intenta de nuevo.",
+        err instanceof ErrorApi
+          ? err.message
+          : "No se pudo guardar la respuesta del cliente. Intenta de nuevo.",
       );
     } finally {
       setGuardando(false);
@@ -245,6 +248,8 @@ export default function DetalleCotizacion() {
   // «Enviar» (HU-19): Borrador con el precio listo, o Enviada para reenviarla.
   // No se envía sin equipos ni mientras espera autorización
   const puedeEnviar = (precioListo || c.estado === "ENVIADA") && !motivoSinPdf(c);
+  // Equipos que ya apartó otro contrato al pagar su anticipo: así no se puede aceptar (SCRUM-113)
+  const bloqueados = c.partidas.filter((p) => p.bloqueado).map((p) => p.unidad);
 
   // Totales
   const subtotalEquipos = redondear(
@@ -310,6 +315,15 @@ export default function DetalleCotizacion() {
             <span>
               {textoDias(c.dias)} × {formatoMoneda(p.tarifaDia)} ={" "}
               {formatoMoneda(p.importe)}
+            </span>
+          )}
+          {/* Otro contrato ya pagó su anticipo: en estas fechas el equipo es suyo (SCRUM-113) */}
+          {p.bloqueado && (
+            <span className="equipo-aviso equipo-bloqueado">
+              <span className="material-symbols-rounded" aria-hidden="true">
+                lock
+              </span>
+              Bloqueado: ya lo apartó otro contrato en estas fechas
             </span>
           )}
           {/* Sigue disponible: el otro contrato todavía no paga el anticipo (HU-23) */}
@@ -685,9 +699,20 @@ export default function DetalleCotizacion() {
               <p className="detalle-vigencia">
                 Válida hasta el {formatoFecha(c.validaHasta)}.
               </p>
+              {bloqueados.length > 0 && (
+                <p className="detalle-vencida">
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    lock
+                  </span>
+                  Otro contrato ya apartó {bloqueados.join(", ")} en estas
+                  fechas. Para aceptarla hay que cambiar o quitar esos equipos
+                  en una cotización nueva.
+                </p>
+              )}
               <button
                 type="button"
                 className="btn btn-primary btn-grande"
+                disabled={bloqueados.length > 0}
                 onClick={() => setConfirmando("ACEPTADA")}
               >
                 <span className="material-symbols-rounded" aria-hidden="true">

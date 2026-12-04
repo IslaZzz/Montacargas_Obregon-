@@ -4,6 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -82,6 +86,21 @@ class CotizacionServiceTest {
         assertEquals(EstadoCotizacion.ACEPTADA, cotizacion.getEstado());
         verify(contratos).generar(cotizacion);
         verifyNoInteractions(rentas);
+    }
+
+    // SCRUM-113: otro contrato ya apartó uno de sus equipos; no queda aceptada ni se genera el contrato
+    @Test
+    void conEquiposBloqueadosNoSeAcepta() {
+        cotizacion.cambiarEstado(EstadoCotizacion.ENVIADA, LocalDateTime.of(2026, 11, 12, 10, 0));
+        doThrow(new ResponseStatusException(HttpStatus.CONFLICT, "Otro contrato ya apartó en esas fechas: MC-07."))
+                .when(contratos).revisarEquiposLibres(eq(cotizacion), anyString());
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> servicio.cambiarEstado(3L, EstadoCotizacion.ACEPTADA));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(EstadoCotizacion.ENVIADA, cotizacion.getEstado());
+        verify(contratos, never()).generar(cotizacion);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package mx.montacargasobregon.backend.cobros.servicio;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -29,6 +30,8 @@ import mx.montacargasobregon.backend.usuarios.repositorio.UsuarioRepository;
 /**
  * Cobros administrativos por daños o reparaciones en rentas (HU17).
  * Permite registrar múltiples cargos en rentas EN_CURSO o CERRADA sin alterar el estado de la renta.
+ * Solo los registra el auxiliar. No se repite el mismo concepto para el mismo equipo en una renta,
+ * el monto lleva máximo dos decimales y la fecha va del inicio de la renta a hoy.
  */
 @Service
 public class CobroService {
@@ -82,9 +85,21 @@ public class CobroService {
         if (request.monto() == null || request.monto().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El monto debe ser mayor a cero.");
         }
+        // E-09: la base guarda dos decimales; uno con más se rechaza en lugar de redondearlo sin avisar
+        if (request.monto().stripTrailingZeros().scale() > 2) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Captura el monto con máximo dos decimales.");
+        }
 
         if (request.fecha() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha del cobro es obligatoria.");
+        }
+        // E-13: el cobro va del inicio de la renta a hoy
+        if (request.fecha().isAfter(LocalDate.now(Cotizacion.ZONA_HORARIA))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha del cobro no puede ser futura.");
+        }
+        if (renta.getFechaInicio() != null && request.fecha().isBefore(renta.getFechaInicio())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La fecha del cobro no puede ser anterior al inicio de la renta.");
         }
 
         Equipo equipo = renta.getEquipos().stream()
@@ -94,6 +109,12 @@ public class CobroService {
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "El equipo seleccionado no pertenece a esta renta."));
+
+        // El mismo daño no se cobra dos veces: otro cargo del mismo equipo lleva otro concepto
+        if (cobroRepository.existsByRentaIdAndEquipoIdAndConceptoIgnoreCase(renta.getId(), equipo.getId(), concepto)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ya hay un cobro de " + equipo.getNumeroUnidad() + " con ese concepto en esta renta.");
+        }
 
         Cobro cobro = new Cobro(
                 renta,
@@ -115,8 +136,9 @@ public class CobroService {
                 .filter(Usuario::isActivo)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.FORBIDDEN, "No tienes permiso para registrar cobros."));
-        if (usuario.getTipo() != TipoUsuario.GERENTE && usuario.getTipo() != TipoUsuario.AUXILIAR) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permiso para registrar cobros.");
+        // HU17, criterio 9: solo el auxiliar registra cobros
+        if (usuario.getTipo() != TipoUsuario.AUXILIAR) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo el auxiliar puede registrar cobros.");
         }
         return usuario;
     }

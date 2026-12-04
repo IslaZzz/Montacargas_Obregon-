@@ -18,6 +18,7 @@ import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.rentas.modelo.FaseEquipoRenta;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
+import mx.montacargasobregon.backend.revisiones.modelo.Revision;
 import mx.montacargasobregon.backend.traslados.modelo.Traslado;
 import mx.montacargasobregon.backend.usuarios.TipoUsuario;
 import mx.montacargasobregon.backend.usuarios.Usuario;
@@ -25,7 +26,8 @@ import mx.montacargasobregon.backend.usuarios.repositorio.UsuarioRepository;
 
 /**
  * Avisos de la operación. La oficina (cada auxiliar activo) se entera de cómo van los traslados,
- * de las tareas de mantenimiento que el mecánico no pudo completar y de las rentas canceladas.
+ * de cómo terminan las revisiones, de las tareas de mantenimiento que el mecánico no pudo completar
+ * y de las rentas canceladas.
  * El operador se entera cuando le quitan o le cancelan una tarea. Cada destinatario marca los suyos como leídos.
  */
 @Service
@@ -77,10 +79,51 @@ public class AvisoOperacionService {
     @Transactional
     public void tareaReasignada(Traslado traslado, Personal anterior) {
         avisos.save(AvisoOperacion.paraPersonal(anterior, TipoAvisoOperacion.TAREA_REASIGNADA,
-                "La tarea " + traslado.getFolio() + " se reasignó",
+                tituloReasignada(traslado),
                 "Ya no está en tu lista. Renta " + traslado.getRenta().getFolio() + ", "
                         + cliente(traslado.getRenta().getCliente()) + ".",
                 traslado.getRenta(), LocalDateTime.now()));
+    }
+
+    /**
+     * OHU09: la tarea volvió a un operador que la tenía. El aviso de que se le había quitado
+     * ya no es cierto, así que se borra.
+     */
+    @Transactional
+    public void tareaRecuperada(Traslado traslado, Personal operador) {
+        avisos.borrarDePersonal(operador.getId(), TipoAvisoOperacion.TAREA_REASIGNADA, tituloReasignada(traslado));
+    }
+
+    // ---- lo que pasa en las revisiones (se llama desde las revisiones del mecánico) ----
+
+    /** OHU07: la revisión de salida terminó sin falla y el equipo está listo para entrega. */
+    @Transactional
+    public void equipoListo(Revision revision) {
+        Renta renta = revision.getEquipoRenta().getRenta();
+        avisarOficina(TipoAvisoOperacion.EQUIPO_LISTO, renta, "Listo para entrega: " + unidad(revision),
+                nombre(revision.getMecanico(), "El mecánico") + " terminó la revisión de salida. " + renta(renta));
+    }
+
+    /** OHU07: la revisión de salida encontró una falla; hay que asignar el mantenimiento a un mecánico. */
+    @Transactional
+    public void fallaReportada(Revision revision, String falla) {
+        Renta renta = revision.getEquipoRenta().getRenta();
+        avisarOficina(TipoAvisoOperacion.FALLA_REPORTADA, renta, "Falla en la revisión de salida: " + unidad(revision),
+                recortar(nombre(revision.getMecanico(), "El mecánico") + " reportó " + falla
+                        + ". Asigna el mantenimiento. " + renta(renta)));
+    }
+
+    /**
+     * OHU16: el equipo regresó peor que como salió. Lleva los puntos que empeoraron y, si hubo falla,
+     * que ya hay un mantenimiento por asignar.
+     */
+    @Transactional
+    public void regresoConDanos(Revision revision, List<String> cambios, boolean conMantenimiento) {
+        Renta renta = revision.getEquipoRenta().getRenta();
+        String queCambio = cambios.isEmpty() ? "Se encontró una falla" : String.join("; ", cambios);
+        avisarOficina(TipoAvisoOperacion.REGRESO_CON_DANOS, renta, "Regresó con daños: " + unidad(revision),
+                recortar(queCambio + ". " + (conMantenimiento ? "Se creó un mantenimiento por asignar. " : "")
+                        + renta(renta)));
     }
 
     // ---- lo que pasa en el taller (se llama desde los mantenimientos del mecánico) ----
@@ -89,10 +132,11 @@ public class AvisoOperacionService {
     @Transactional
     public void tareaNoCompletada(Mantenimiento mantenimiento, TareaMantenimiento tarea, String mensaje) {
         Renta renta = mantenimiento.getRevision() == null ? null : mantenimiento.getRevision().getEquipoRenta().getRenta();
-        String detalle = mecanico(mantenimiento) + " no pudo completar \"" + tarea.getTitulo() + "\": " + mensaje;
+        String detalle = nombre(mantenimiento.getMecanico(), "El mecánico") + " no pudo completar \""
+                + tarea.getTitulo() + "\": " + mensaje;
         avisarOficina(TipoAvisoOperacion.TAREA_NO_COMPLETADA, renta,
                 "No se pudo completar una tarea: " + mantenimiento.getEquipo().getNumeroUnidad(),
-                detalle.length() <= 300 ? detalle : detalle.substring(0, 297) + "...");
+                recortar(detalle));
     }
 
     // ---- cancelación (la llama comercial) ----
@@ -180,9 +224,21 @@ public class AvisoOperacionService {
         return p == null ? "El operador" : (p.getNombres() + " " + p.getApellidoPaterno()).trim();
     }
 
-    private static String mecanico(Mantenimiento mantenimiento) {
-        Personal p = mantenimiento.getMecanico();
-        return p == null ? "El mecánico" : (p.getNombres() + " " + p.getApellidoPaterno()).trim();
+    private static String nombre(Personal p, String siNoHay) {
+        return p == null ? siNoHay : (p.getNombres() + " " + p.getApellidoPaterno()).trim();
+    }
+
+    private static String unidad(Revision revision) {
+        return revision.getEquipoRenta().getEquipo().getNumeroUnidad();
+    }
+
+    private static String tituloReasignada(Traslado traslado) {
+        return "La tarea " + traslado.getFolio() + " se reasignó";
+    }
+
+    // El detalle del aviso admite 300 caracteres
+    private static String recortar(String detalle) {
+        return detalle.length() <= 300 ? detalle : detalle.substring(0, 297) + "...";
     }
 
     private static String equipos(Renta renta) {
@@ -191,7 +247,11 @@ public class AvisoOperacionService {
     }
 
     private static String renta(Traslado traslado) {
-        return "Renta " + traslado.getRenta().getFolio() + ", " + cliente(traslado.getRenta().getCliente()) + ".";
+        return renta(traslado.getRenta());
+    }
+
+    private static String renta(Renta renta) {
+        return "Renta " + renta.getFolio() + ", " + cliente(renta.getCliente()) + ".";
     }
 
     private static String cliente(Cliente c) {

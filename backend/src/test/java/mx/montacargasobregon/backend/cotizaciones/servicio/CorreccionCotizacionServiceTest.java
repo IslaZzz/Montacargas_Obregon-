@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ import mx.montacargasobregon.backend.equipos.modelo.Categoria;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.equipos.servicio.EquipoService;
 import mx.montacargasobregon.backend.usuarios.TipoUsuario;
 import mx.montacargasobregon.backend.usuarios.Usuario;
@@ -69,6 +71,10 @@ class CorreccionCotizacionServiceTest {
     private EquipoService equipoService;
     @Mock
     private UsuarioRepository usuarios;
+    @Mock
+    private DisponibilidadService disponibilidad;
+    @Mock
+    private SolicitudCotizacionService solicitudes;
 
     private CorreccionCotizacionService servicio;
     private Cotizacion cotizacion;
@@ -79,7 +85,8 @@ class CorreccionCotizacionServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new CorreccionCotizacionService(cotizaciones,
-                new CrearCotizacionService(repositorio, clienteService, equipoService), usuarios);
+                new CrearCotizacionService(repositorio, clienteService, equipoService, disponibilidad, solicitudes),
+                usuarios);
 
         auxiliar = new Usuario("AUX-01", "Daniela", "Félix", "Moreno", CORREO_AUXILIAR, "hash", TipoUsuario.AUXILIAR);
         gerente = new Usuario("GER-01", "Patricia", "Romero", "Soto", "patricia.romero@montacargasobregon.mx",
@@ -219,6 +226,18 @@ class CorreccionCotizacionServiceTest {
                 () -> servicio.corregir(156L, conFechaVieja, CORREO_AUXILIAR));
 
         assertEquals(HttpStatus.BAD_REQUEST, e.getStatusCode());
+        assertEquals(EstadoCotizacion.RECHAZADA, cotizacion.getEstado());
+    }
+
+    @Test
+    void noSeCorrigeConUnEquipoQueYaApartoOtroContrato() {
+        when(disponibilidad.enRenta(List.of(7L), ENTREGA.toLocalDate(), RECOLECCION.toLocalDate()))
+                .thenReturn(Set.of(7L));
+
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> servicio.corregir(156L, solicitud(List.of(7L), TipoDescuento.NINGUNO, null), CORREO_AUXILIAR));
+
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
         assertEquals(EstadoCotizacion.RECHAZADA, cotizacion.getEstado());
     }
 

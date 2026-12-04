@@ -15,6 +15,8 @@ import mx.montacargasobregon.backend.mantenimientos.modelo.Mantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.modelo.TareaMantenimiento;
 import mx.montacargasobregon.backend.mantenimientos.repositorio.MantenimientoRepository;
 import mx.montacargasobregon.backend.mantenimientos.servicio.MantenimientoService;
+import mx.montacargasobregon.backend.movil.fotos.FotoService;
+import mx.montacargasobregon.backend.movil.fotos.OrigenFoto;
 import mx.montacargasobregon.backend.movil.sesion.PersonalActual;
 
 /**
@@ -25,7 +27,7 @@ import mx.montacargasobregon.backend.movil.sesion.PersonalActual;
 @Service
 public class MantenimientosMecanicoService {
 
-    /** Las fotos que se pueden tomar en cada tarea. Son opcionales. */
+    /** Las fotos de cada tarea. Son obligatorias para darla por atendida (OHU19, criterio 8). */
     public static final List<String> FOTOS_POR_TAREA = List.of("Antes", "Después", "Refacción", "Detalle");
 
     private static final Set<EstadoMantenimiento> ABIERTOS =
@@ -34,13 +36,15 @@ public class MantenimientosMecanicoService {
     private final MantenimientoRepository repositorio;
     private final MantenimientoService mantenimientoServicio;
     private final AvisoOperacionService avisos;
+    private final FotoService fotoServicio;
 
     public MantenimientosMecanicoService(MantenimientoRepository repositorio,
                                          MantenimientoService mantenimientoServicio,
-                                         AvisoOperacionService avisos) {
+                                         AvisoOperacionService avisos, FotoService fotoServicio) {
         this.repositorio = repositorio;
         this.mantenimientoServicio = mantenimientoServicio;
         this.avisos = avisos;
+        this.fotoServicio = fotoServicio;
     }
 
     /** Sus mantenimientos abiertos: nuevos (asignados) y en curso. */
@@ -57,22 +61,27 @@ public class MantenimientosMecanicoService {
         return detalleDe(buscarMio(id, personal));
     }
 
-    /** El mecánico lo abrió: queda en curso y con sus tareas. */
+    /**
+     * El mecánico lo abrió: se le preparan sus tareas, pero sigue como nuevo.
+     * F-44: queda en curso hasta que capture algo (atender, agregar o avisar que no pudo).
+     */
     @Transactional
     public DetalleMantenimientoMecanicoResponse iniciar(Long id, PersonalActual personal) {
         Mantenimiento m = buscarAbierto(id, personal);
-        m.iniciar();
+        m.prepararTareas();
         repositorio.flush(); // Para que las tareas nuevas ya traigan su id
         return detalleDe(m);
     }
 
-    /** Registra (o corrige) lo que se hizo en una tarea. */
+    /** Registra (o corrige) lo que se hizo en una tarea. Pide las 4 fotos de la tarea. */
     @Transactional
     public DetalleMantenimientoMecanicoResponse atender(Long id, Long tareaId, PersonalActual personal,
                                                         AtenderTareaRequest datos) {
         Mantenimiento m = buscarAbierto(id, personal);
+        TareaMantenimiento tarea = tareaDe(m, tareaId);
+        fotoServicio.verificarCompletas(OrigenFoto.TAREA_MANTENIMIENTO, tareaId, FOTOS_POR_TAREA);
         m.iniciar();
-        tareaDe(m, tareaId).atender(datos.trabajoRealizado().trim(), limpiar(datos.refacciones()),
+        tarea.atender(datos.trabajoRealizado().trim(), limpiar(datos.refacciones()),
                 limpiar(datos.tiempoInvertido()), limpiar(datos.observaciones()));
         return detalleDe(m);
     }
@@ -87,16 +96,16 @@ public class MantenimientosMecanicoService {
         return detalleDe(m);
     }
 
-    /** No se pudo completar la tarea: queda pendiente con el mensaje, la oficina recibe el aviso
-     * y el mantenimiento sigue abierto. */
+    /**
+     * No se pudo completar la tarea: queda pendiente con el mensaje, la oficina recibe el aviso
+     * y el mantenimiento sigue abierto. F-50: también vale para una tarea que se dio por atendida por error.
+     */
     @Transactional
     public DetalleMantenimientoMecanicoResponse reportarIncidencia(Long id, Long tareaId, PersonalActual personal,
                                                                    IncidenciaRequest datos) {
         Mantenimiento m = buscarAbierto(id, personal);
         TareaMantenimiento tarea = tareaDe(m, tareaId);
-        if (tarea.atendida()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Esa tarea ya está atendida.");
-        }
+        m.iniciar();
         String mensaje = datos.mensaje().trim();
         tarea.reportarIncidencia(mensaje);
         avisos.tareaNoCompletada(m, tarea, mensaje);

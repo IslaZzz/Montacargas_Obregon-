@@ -156,14 +156,22 @@ public class Mantenimiento {
     }
 
     /**
-     * El mecánico abrió el mantenimiento en la app: queda en proceso.
      * Si no traía tareas (se reportó desde la oficina), la falla reportada se vuelve su tarea.
+     * Se llama al abrirlo en la app; no cambia su estado.
      */
-    public void iniciar() {
+    public void prepararTareas() {
         if (tareas.isEmpty()) {
             tareas.add(new TareaMantenimiento(this, "Falla reportada", descripcionFalla,
                     OrigenTarea.ASIGNADA, null, null));
         }
+    }
+
+    /**
+     * F-44: el mecánico capturó lo primero (atendió una tarea, agregó una o avisó que no pudo):
+     * el mantenimiento queda en proceso. Abrirlo solo para leerlo no lo inicia.
+     */
+    public void iniciar() {
+        prepararTareas();
         if (estado == EstadoMantenimiento.ASIGNADO) {
             estado = EstadoMantenimiento.EN_PROCESO;
             fechaInicio = LocalDateTime.now();

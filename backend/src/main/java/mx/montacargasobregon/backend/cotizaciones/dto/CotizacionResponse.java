@@ -53,17 +53,17 @@ public record CotizacionResponse(
         // El contrato que se generó al aceptarla (HU-23); null si no tiene
         ContratoDeCotizacionResponse contrato) {
 
-    // Sin renta, sin contrato y sin avisos en sus equipos: una cotización recién creada, o la de un contrato
+    // Sin renta, sin contrato y sin avisos en sus equipos: una cotización recién creada o corregida
     public static CotizacionResponse toCotizacionResponse(Cotizacion c) {
-        return toCotizacionResponse(c, null, null, Set.of());
+        return toCotizacionResponse(c, null, null, Set.of(), Set.of());
     }
 
     /**
-     * Con la renta y el contrato que salieron de la cotización (null si no tiene) y los ids de sus equipos
-     * que están en otra cotización aceptada.
+     * Con la renta y el contrato que salieron de la cotización (null si no tiene), los ids de sus equipos
+     * que están en otra cotización aceptada (HU-23) y los de los que ya apartó otro contrato (SCRUM-113).
      */
     public static CotizacionResponse toCotizacionResponse(Cotizacion c, Renta renta, Contrato contrato,
-            Set<Long> equiposEnOtraCotizacionAceptada) {
+            Set<Long> equiposEnOtraCotizacionAceptada, Set<Long> equiposBloqueados) {
         Descuento d = c.getDescuento();
         return new CotizacionResponse(
                 c.getId(),
@@ -84,7 +84,8 @@ public record CotizacionResponse(
                 c.getContactoObra().getTelefono(),
                 c.getEquipos().stream()
                         .map(p -> PartidaCotizacionResponse.toPartidaCotizacionResponse(p,
-                                equiposEnOtraCotizacionAceptada.contains(p.getEquipo().getId())))
+                                equiposEnOtraCotizacionAceptada.contains(p.getEquipo().getId()),
+                                equiposBloqueados.contains(p.getEquipo().getId())))
                         .toList(),
                 c.getTrasladoEntrega(),
                 c.getTrasladoRecoleccion(),

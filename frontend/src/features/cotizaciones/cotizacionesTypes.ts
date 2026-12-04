@@ -48,6 +48,7 @@ export interface PartidaCotizacion {
   tarifaDia: number;
   importe: number;
   enOtraCotizacionAceptada: boolean; // Está en el contrato Apartado de otra cotización, en las mismas fechas (HU-23)
+  bloqueado: boolean; // Otro contrato ya pagó su anticipo y lo apartó en las mismas fechas (SCRUM-113)
 }
 
 // Equivale a RentaDeCotizacionResponse: la renta que salió de la cotización

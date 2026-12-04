@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import mx.montacargasobregon.backend.clientes.modelo.Cliente;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
@@ -96,6 +97,44 @@ class AvanceRentaServiceTest {
         servicio.equipoListoParaEntrega(mc030);
 
         assertEquals(FaseEquipoRenta.LISTO_ENTREGA, mc030.getFase());
+        verify(trasladoRepositorio, never()).save(any());
+    }
+
+    // La entrega todavía no se confirma con el cliente: los equipos esperan listos
+    @Test
+    void equipoListoParaEntrega_noCreaElTraslado_mientrasLaEntregaNoSeConfirme() {
+        ReflectionTestUtils.setField(renta, "entregaConfirmada", false);
+        mc031.cambiarFase(FaseEquipoRenta.LISTO_ENTREGA);
+
+        servicio.equipoListoParaEntrega(mc030);
+
+        assertEquals(FaseEquipoRenta.LISTO_ENTREGA, mc030.getFase());
+        verify(trasladoRepositorio, never()).save(any());
+    }
+
+    // Se confirma después de que los equipos quedaron listos
+    @Test
+    void programarEntregaSiEstaLista_creaElTraslado_alConfirmarConLosEquiposListos() {
+        mc030.cambiarFase(FaseEquipoRenta.LISTO_ENTREGA);
+        mc031.cambiarFase(FaseEquipoRenta.LISTO_ENTREGA);
+        when(trasladoRepositorio.existsByRentaAndTipoAndEstadoNot(renta, TipoTraslado.ENTREGA, EstadoTraslado.CANCELADO))
+                .thenReturn(false);
+        when(trasladoRepositorio.ultimoNumeroFolio()).thenReturn(5);
+
+        servicio.programarEntregaSiEstaLista(renta);
+
+        ArgumentCaptor<Traslado> traslado = ArgumentCaptor.forClass(Traslado.class);
+        verify(trasladoRepositorio).save(traslado.capture());
+        assertEquals("TR-0006", traslado.getValue().getFolio());
+        assertEquals(ENTREGA_DESDE, traslado.getValue().getFechaHoraInicio());
+    }
+
+    @Test
+    void programarEntregaSiEstaLista_noCreaElTraslado_mientrasFaltenEquipos() {
+        mc030.cambiarFase(FaseEquipoRenta.LISTO_ENTREGA);
+
+        servicio.programarEntregaSiEstaLista(renta);
+
         verify(trasladoRepositorio, never()).save(any());
     }
 

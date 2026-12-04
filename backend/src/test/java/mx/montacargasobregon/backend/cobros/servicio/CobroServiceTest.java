@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -124,9 +125,23 @@ class CobroServiceTest {
     }
 
     @Test
-    void registrar_enRentaEnCurso_conGerente_guardaCobro() {
+    void registrar_conGerente_responde403SinGuardar() {
+        // HU17, criterio 9: solo el auxiliar registra cobros
         renta.cambiarEstado(EstadoRenta.EN_CURSO);
         when(usuarioRepository.findByCorreoIgnoreCase(gerente.getCorreo())).thenReturn(Optional.of(gerente));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrar(20L, new RegistrarCobroRequest(5L, "Cambio de manguera hidráulica",
+                        new BigDecimal("1800.50"), LocalDate.of(2026, 8, 10)), gerente.getCorreo()));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verify(cobroRepository, never()).save(any(Cobro.class));
+    }
+
+    @Test
+    void registrar_enRentaEnCurso_conAuxiliar_guardaCobro() {
+        renta.cambiarEstado(EstadoRenta.EN_CURSO);
+        when(usuarioRepository.findByCorreoIgnoreCase(auxiliar.getCorreo())).thenReturn(Optional.of(auxiliar));
         when(rentaRepository.findById(20L)).thenReturn(Optional.of(renta));
         when(cobroRepository.save(any(Cobro.class))).thenAnswer(inv -> {
             Cobro c = inv.getArgument(0);
@@ -137,12 +152,60 @@ class CobroServiceTest {
         CobroResponse res = servicio.registrar(20L,
                 new RegistrarCobroRequest(5L, "Cambio de manguera hidráulica",
                         new BigDecimal("1800.50"), LocalDate.of(2026, 8, 10)),
-                gerente.getCorreo());
+                auxiliar.getCorreo());
 
         assertEquals(11L, res.id());
-        assertEquals("Patricia Romero", res.registradoPor());
-        assertEquals(TipoUsuario.GERENTE, res.rolRegistradoPor());
+        assertEquals("Daniela Félix", res.registradoPor());
         assertEquals(EstadoRenta.EN_CURSO, renta.getEstado());
+    }
+
+    @Test
+    void registrar_mismoConceptoParaElMismoEquipo_responde409() {
+        renta.cambiarEstado(EstadoRenta.CERRADA);
+        when(usuarioRepository.findByCorreoIgnoreCase(auxiliar.getCorreo())).thenReturn(Optional.of(auxiliar));
+        when(rentaRepository.findById(20L)).thenReturn(Optional.of(renta));
+        when(cobroRepository.existsByRentaIdAndEquipoIdAndConceptoIgnoreCase(20L, 5L, "Horquilla doblada"))
+                .thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrar(20L, new RegistrarCobroRequest(5L, "Horquilla doblada",
+                        new BigDecimal("3500.00"), LocalDate.of(2026, 8, 21)), auxiliar.getCorreo()));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("Ya hay un cobro de MC-030 con ese concepto en esta renta.", ex.getReason());
+        verify(cobroRepository, never()).save(any(Cobro.class));
+    }
+
+    @Test
+    void registrar_montoConMasDeDosDecimales_responde400() {
+        renta.cambiarEstado(EstadoRenta.CERRADA);
+        when(usuarioRepository.findByCorreoIgnoreCase(auxiliar.getCorreo())).thenReturn(Optional.of(auxiliar));
+        when(rentaRepository.findById(20L)).thenReturn(Optional.of(renta));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrar(20L, new RegistrarCobroRequest(5L, "Daño",
+                        new BigDecimal("99.999"), LocalDate.of(2026, 8, 21)), auxiliar.getCorreo()));
+
+        assertEquals("Captura el monto con máximo dos decimales.", ex.getReason());
+    }
+
+    @Test
+    void registrar_fechaFuturaOAntesDeLaRenta_responde400() {
+        renta.cambiarEstado(EstadoRenta.CERRADA);
+        when(usuarioRepository.findByCorreoIgnoreCase(auxiliar.getCorreo())).thenReturn(Optional.of(auxiliar));
+        when(rentaRepository.findById(20L)).thenReturn(Optional.of(renta));
+
+        ResponseStatusException futura = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrar(20L, new RegistrarCobroRequest(5L, "Daño", new BigDecimal("100.00"),
+                        LocalDate.now().plusDays(2)), auxiliar.getCorreo()));
+        // La renta inicia el 1 de agosto
+        ResponseStatusException antes = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrar(20L, new RegistrarCobroRequest(5L, "Daño", new BigDecimal("100.00"),
+                        LocalDate.of(2026, 7, 31)), auxiliar.getCorreo()));
+
+        assertEquals("La fecha del cobro no puede ser futura.", futura.getReason());
+        assertEquals("La fecha del cobro no puede ser anterior al inicio de la renta.", antes.getReason());
+        verify(cobroRepository, never()).save(any(Cobro.class));
     }
 
     @Test

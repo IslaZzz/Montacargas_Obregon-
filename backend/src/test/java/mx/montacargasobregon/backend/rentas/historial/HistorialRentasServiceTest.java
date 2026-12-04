@@ -36,7 +36,7 @@ class HistorialRentasServiceTest {
     void sinMesUsaElMesEnCursoDeInicioAFin() {
         when(repositorio.equiposRentadosEntre(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
                 .thenReturn(List.of());
-        when(repositorio.equiposDeLaFlotilla()).thenReturn(List.of());
+        when(repositorio.equiposOperativos()).thenReturn(List.of());
 
         ResumenMesResponse resumen = servicio.resumen(null, HOY);
 
@@ -48,7 +48,7 @@ class HistorialRentasServiceTest {
     void cuentaLosRentadosYLosQueNoSalieron() {
         when(repositorio.equiposRentadosEntre(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)))
                 .thenReturn(List.of(1L, 2L, 3L));
-        when(repositorio.equiposDeLaFlotilla()).thenReturn(List.of(1L, 2L, 3L, 4L, 5L));
+        when(repositorio.equiposOperativos()).thenReturn(List.of(1L, 2L, 3L, 4L, 5L));
 
         ResumenMesResponse resumen = servicio.resumen("2026-11", HOY);
 
@@ -62,7 +62,7 @@ class HistorialRentasServiceTest {
         // El 9 se rentó en el mes y después se dio de baja: ya no está en la flotilla
         when(repositorio.equiposRentadosEntre(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)))
                 .thenReturn(List.of(1L, 9L));
-        when(repositorio.equiposDeLaFlotilla()).thenReturn(List.of(1L, 2L));
+        when(repositorio.equiposOperativos()).thenReturn(List.of(1L, 2L));
 
         ResumenMesResponse resumen = servicio.resumen("2026-11", HOY);
 
@@ -74,7 +74,7 @@ class HistorialRentasServiceTest {
     void febreroBisiestoTermina29() {
         when(repositorio.equiposRentadosEntre(LocalDate.of(2028, 2, 1), LocalDate.of(2028, 2, 29)))
                 .thenReturn(List.of());
-        when(repositorio.equiposDeLaFlotilla()).thenReturn(List.of(1L));
+        when(repositorio.equiposOperativos()).thenReturn(List.of(1L));
 
         ResumenMesResponse resumen = servicio.resumen(" 2028-02 ", HOY);
 

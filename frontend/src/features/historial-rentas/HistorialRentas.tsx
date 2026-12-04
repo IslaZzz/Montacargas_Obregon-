@@ -227,22 +227,19 @@ export default function HistorialRentas() {
             </span>
             Generar reportes
           </h3>
-          {/* Los reportes llegan con OHU-23 */}
-          <Button type="button" variant="primary" disabled aria-describedby="nota-reportes">
+          {/* Reportes de rentas y de equipos (OHU-23) */}
+          <Button type="button" variant="primary" onClick={() => navigate("/historial-rentas/reportes/rentas")}>
             <span className="material-symbols-rounded" aria-hidden="true">
               newspaper
             </span>
             Reporte de rentas
           </Button>
-          <Button type="button" variant="primary" disabled aria-describedby="nota-reportes">
+          <Button type="button" variant="primary" onClick={() => navigate("/historial-rentas/reportes/equipos")}>
             <span className="material-symbols-rounded" aria-hidden="true">
               front_loader
             </span>
             Reporte de equipos
           </Button>
-          <p id="nota-reportes" className="historial-resumen-nota">
-            Los reportes de rentas y de equipos estarán disponibles próximamente.
-          </p>
           <Button type="button" variant="primary" onClick={imprimir} disabled={cargando || visibles.length === 0}>
             <span className="material-symbols-rounded" aria-hidden="true">
               print

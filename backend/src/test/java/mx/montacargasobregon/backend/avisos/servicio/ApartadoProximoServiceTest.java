@@ -82,6 +82,7 @@ class ApartadoProximoServiceTest {
         assertEquals(EstadoCarta.SIN_GENERAR, aviso.estadoCarta());
         assertEquals(1, aviso.diasParaInicio());
         assertNull(aviso.entregaDesde());
+        assertEquals(false, aviso.entregaConfirmada());
         // Ordenados por número de unidad
         assertEquals("MTC-02", aviso.equipos().get(0).numeroUnidad());
         assertEquals("Toyota 8FGU25", aviso.equipos().get(0).modelo());

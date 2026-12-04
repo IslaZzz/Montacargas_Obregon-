@@ -38,6 +38,9 @@ export default function Mantenimientos() {
   // Lo que se está asignando en el modal; vacío = cerrado
   const [enModal, setEnModal] = useState<Mantenimiento[]>([]);
 
+  // El mantenimiento cuyas tareas se están viendo; null = cerrado (F-37)
+  const [enTareas, setEnTareas] = useState<Mantenimiento | null>(null);
+
   // El que se está marcando como terminado; null = cerrado
   const [enTerminar, setEnTerminar] = useState<Mantenimiento | null>(null);
   const [terminando, setTerminando] = useState(false);
@@ -242,6 +245,19 @@ export default function Mantenimientos() {
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {/* F-57: el mecánico avisó que no pudo completar una tarea */}
+          {m.avisoMecanico && (
+            <span className="mantenimiento-aviso">
+              <span className="material-symbols-rounded" aria-hidden="true">report</span>
+              Aviso del mecánico
+            </span>
+          )}
+          {/* F-37: las tareas en solo lectura */}
+          {m.tareas.length > 0 && (
+            <button type="button" className="mantenimiento-ver-tareas" onClick={() => setEnTareas(m)}>
+              Ver tareas ({m.tareas.length})
+            </button>
+          )}
         </>
       ),
     },
@@ -372,6 +388,41 @@ export default function Mantenimientos() {
         onConfirmar={confirmar}
         onCerrar={() => setEnModal([])}
       />
+
+      {/* Tareas del mantenimiento, en solo lectura (F-37) */}
+      <Modal
+        abierto={enTareas !== null}
+        titulo={enTareas ? `Tareas de ${enTareas.numeroUnidad}` : ""}
+        subtitulo={
+          enTareas
+            ? `${enTareas.tareas.filter((t) => t.estado === "ATENDIDA").length} de ${enTareas.tareas.length} atendidas`
+            : ""
+        }
+        onCerrar={() => setEnTareas(null)}
+      >
+        {enTareas && (
+          <ul className="mantenimiento-tareas">
+            {enTareas.tareas.map((t, i) => (
+              <li key={i} className={t.incidencia ? "con-aviso" : undefined}>
+                <div className="mantenimiento-tarea-titulo">
+                  <strong>{t.titulo}</strong>
+                  <span className={`mantenimiento-tarea-estado ${t.estado === "ATENDIDA" ? "atendida" : "pendiente"}`}>
+                    {t.estado === "ATENDIDA" ? "Atendida" : "Pendiente"}
+                  </span>
+                </div>
+                {t.hallazgo && <p>{t.hallazgo}</p>}
+                {t.origen === "AGREGADA" && <p className="celda-secundaria">La agregó el mecánico</p>}
+                {t.incidencia && (
+                  <p className="mantenimiento-tarea-aviso">
+                    <span className="material-symbols-rounded" aria-hidden="true">report</span>
+                    No se pudo completar: {t.incidencia}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
 
       {/* Confirmar que el equipo ya quedó reparado */}
       <Modal

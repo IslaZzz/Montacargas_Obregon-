@@ -3,6 +3,8 @@ package mx.montacargasobregon.backend.contratos.servicio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -11,11 +13,14 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -28,6 +33,7 @@ import mx.montacargasobregon.backend.contratos.modelo.EstadoContrato;
 import mx.montacargasobregon.backend.contratos.modelo.TipoPago;
 import mx.montacargasobregon.backend.contratos.repositorio.ContratoRepository;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
+import mx.montacargasobregon.backend.equipos.servicio.DisponibilidadService;
 import mx.montacargasobregon.backend.rentas.servicio.RentaDeCotizacionService;
 
 /**
@@ -45,12 +51,15 @@ class RegistrarPagoTest {
     @Mock
     private RentaDeCotizacionService rentas;
 
+    @Mock
+    private DisponibilidadService disponibilidad;
+
     private ContratoService servicio;
     private Contrato contrato;
 
     @BeforeEach
     void setUp() {
-        servicio = new ContratoService(repositorio, rentas);
+        servicio = new ContratoService(repositorio, rentas, disponibilidad);
         contrato = new Contrato("CON-0087", ContratoDePrueba.cotizacion(), LocalDateTime.now(Cotizacion.ZONA_HORARIA));
     }
 
@@ -159,6 +168,48 @@ class RegistrarPagoTest {
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         assertEquals(EstadoContrato.APARTADO, atrasado.getEstado());
         assertTrue(atrasado.getPagos().isEmpty());
+    }
+
+    // SCRUM-113: otro contrato pagó primero su anticipo y su renta ya tiene MC-07 del 12 al 16 de octubre
+    @Test
+    void unApartadoConEquiposQueYaApartoOtroContratoNoSePaga() {
+        when(repositorio.findById(87L)).thenReturn(Optional.of(contrato));
+        when(disponibilidad.enRenta(List.of(7L, 5L), LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16)))
+                .thenReturn(Set.of(7L));
+
+        var error = assertThrows(ResponseStatusException.class,
+                () -> servicio.registrarPago(87L, pago("2834.46", TipoPago.ANTICIPO, null)));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Otro contrato ya apartó en esas fechas: MC-07. Este contrato ya no se puede pagar.",
+                error.getReason());
+        assertTrue(contrato.getPagos().isEmpty());
+        assertEquals(EstadoContrato.APARTADO, contrato.getEstado());
+        verify(rentas, never()).crear(contrato.getCotizacion());
+    }
+
+    // SCRUM-113: si otro contrato con MC-07 o PT-05 está pagando, espera su turno y luego revisa
+    @Test
+    void elPagoDeUnApartadoTomaSusEquiposAntesDeRevisarlos() {
+        when(repositorio.findById(87L)).thenReturn(Optional.of(contrato));
+
+        servicio.registrarPago(87L, pago("1000.00", TipoPago.ANTICIPO, null));
+
+        InOrder orden = inOrder(disponibilidad);
+        orden.verify(disponibilidad).tomar(List.of(7L, 5L));
+        orden.verify(disponibilidad).enRenta(List.of(7L, 5L), LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 16));
+    }
+
+    // Ya contratado, sus equipos están en su propia renta: no hay que tomarlos ni revisarlos
+    @Test
+    void unPagoDeUnContratadoNoTomaLosEquipos() {
+        contrato.contratar();
+        when(repositorio.findById(87L)).thenReturn(Optional.of(contrato));
+
+        servicio.registrarPago(87L, pago("1000.00", TipoPago.PAGO, null));
+
+        verify(disponibilidad, never()).tomar(any());
+        assertEquals(1, contrato.getPagos().size());
     }
 
     @Test

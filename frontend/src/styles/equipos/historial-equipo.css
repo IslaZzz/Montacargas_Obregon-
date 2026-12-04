@@ -1,0 +1,375 @@
+/* Ficha e historial de un equipo (OHU-21). El panel de la derecha usa los estilos de Equipos. */
+
+/* ===== Comunes ===== */
+.ficha-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--secondary-mint);
+  font:
+    600 15px "Inter",
+    sans-serif;
+  cursor: pointer;
+}
+.ficha-volver:hover {
+  text-decoration: underline;
+}
+.ficha-volver .material-symbols-rounded {
+  font-size: 20px;
+}
+
+.ficha-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--secondary-mint);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ficha-nota {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--tertiary-mineral-blue);
+}
+.ficha-nota .material-symbols-rounded {
+  font-size: 18px;
+}
+
+/* ===== Ficha ===== */
+.ficha-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.ficha-titulo h1,
+.historial-equipo-titulo {
+  margin: 0;
+  font:
+    800 44px/1.1 "Manrope",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.ficha-subtitulo {
+  margin: 0;
+  font:
+    500 22px "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+
+.ficha-serie {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--light-gray);
+  border-radius: 20px;
+  background: var(--off-white-background);
+  font:
+    600 14px "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.ficha-serie .material-symbols-rounded {
+  font-size: 18px;
+}
+
+.ficha-recuadros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-recuadros li {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 110px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--primary-teal);
+  color: var(--off-white-background);
+}
+.ficha-recuadro-valor {
+  font:
+    800 40px/1 "Manrope",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.ficha-recuadro-unidad {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ficha-recuadro-nombre {
+  font:
+    600 15px "Inter",
+    sans-serif;
+}
+
+.ficha-historial {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Panel "Datos del equipo" */
+.ficha-datos dl {
+  margin: 0;
+}
+.ficha-dato {
+  padding: 20px 28px;
+  border-bottom: 1px solid var(--selection-gray);
+}
+.ficha-dato:nth-of-type(odd) {
+  background: var(--selection-gray);
+}
+.ficha-dato dt {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--tertiary-mineral-blue);
+}
+.ficha-dato dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-foreground);
+}
+.ficha-dato dd + dd {
+  margin-top: 6px;
+}
+.ficha-dato .ficha-dato-principal {
+  font:
+    700 20px/1.3 "Manrope",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.ficha-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-etiquetas li {
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: #cdeaf3;
+  color: var(--primary-teal);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ===== Historial ===== */
+.historial-equipo-subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font:
+    500 20px "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.historial-equipo-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Colores de cada tipo de evento: borde de la tarjeta, etiqueta y punto de los filtros */
+.evento-renta {
+  --evento-borde: var(--secondary-mint);
+  --evento-fondo: var(--estado-chip-en-curso);
+}
+.evento-mantenimiento {
+  --evento-borde: var(--outline-reminder-yellow);
+  --evento-fondo: var(--reminder-yellow);
+}
+.evento-dano {
+  --evento-borde: var(--warning-red-outline);
+  --evento-fondo: var(--warning-red);
+}
+.punto-evento-renta {
+  color: var(--secondary-mint);
+}
+.punto-evento-mantenimiento {
+  color: var(--outline-reminder-yellow);
+}
+.punto-evento-dano {
+  color: var(--warning-red-outline);
+}
+
+.historial-equipo-eventos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.evento {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  border: 1.5px solid var(--evento-borde);
+  border-radius: 6px;
+  background: var(--off-white-background);
+}
+.evento-tipo {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: var(--evento-fondo);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-teal);
+}
+.evento-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-right: 110px; /* Espacio para la etiqueta del tipo */
+}
+.evento-encabezado h3 {
+  margin: 0;
+  font:
+    700 18px "Manrope",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.evento-titulo {
+  margin: 0;
+  font:
+    600 19px/1.35 "Inter",
+    sans-serif;
+  color: var(--primary-teal);
+}
+.evento-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.evento-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 24px;
+  margin: 0;
+}
+.evento-dato {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  font-size: 14px;
+}
+.evento-dato dt {
+  flex: 0 0 64px;
+  color: var(--tertiary-mineral-blue);
+}
+.evento-dato dd {
+  margin: 0;
+  color: var(--text-foreground);
+  overflow-wrap: anywhere;
+}
+
+.historial-equipo-vacio {
+  margin: 0;
+  padding: 24px;
+  border: 1px dashed var(--light-gray);
+  border-radius: 6px;
+  color: var(--tertiary-mineral-blue);
+}
+.historial-equipo-mas {
+  margin-top: 4px;
+}
+/* Cambio de estado del equipo en un mantenimiento: "Equipo: En mantenimiento → Disponible" */
+.evento-cambio-estado {
+  align-items: center;
+}
+.evento-cambio-etiqueta {
+  font-size: 14px;
+  color: var(--tertiary-mineral-blue);
+}
+.evento-cambio-estado .material-symbols-rounded {
+  font-size: 18px;
+  color: var(--primary-teal);
+}
+/* Texto solo para lector de pantalla ("pasó a") */
+.evento-cambio-estado .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* En pantallas angostas Equipos sube su panel; en la ficha va después del título */
+@media (max-width: 1100px) {
+  .ficha-equipo .equipos-resumen {
+    order: 0;
+    align-self: stretch;
+  }
+  .historial-equipo .equipos-resumen {
+    align-self: stretch;
+  }
+}
+
+@media (max-width: 700px) {
+  .ficha-titulo h1,
+  .historial-equipo-titulo {
+    font-size: 34px;
+  }
+  .evento-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .evento-encabezado {
+    padding-right: 0;
+    padding-top: 22px; /* La etiqueta del tipo queda arriba */
+  }
+}
+
+/* F-69: daño reportado y cobro por daño con su ícono */
+.evento-titulo.evento-dano-reportado,
+.evento-titulo.evento-dano-cobro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.evento-dano-reportado .material-symbols-rounded {
+  color: var(--warning-red-outline);
+  font-size: 20px;
+}
+.evento-dano-cobro .material-symbols-rounded {
+  color: var(--primary-teal);
+  font-size: 20px;
+}
+/* Un renglón por cada punto que anotó el mecánico */
+.evento-renglones {
+  white-space: pre-line;
+}

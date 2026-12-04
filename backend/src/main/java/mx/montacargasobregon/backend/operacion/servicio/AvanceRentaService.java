@@ -36,14 +36,20 @@ public class AvanceRentaService {
 
     /**
      * El equipo pasó su revisión de salida, o ya se reparó.
-     * Cuando todos los equipos de la renta están listos, nace el traslado de entrega por asignar.
+     * Cuando todos los equipos de la renta están listos y la entrega está confirmada, nace el traslado de entrega.
      */
     public void equipoListoParaEntrega(EquipoRenta equipoRenta) {
         equipoRenta.cambiarFase(FaseEquipoRenta.LISTO_ENTREGA);
+        programarEntregaSiEstaLista(equipoRenta.getRenta());
+    }
 
-        Renta renta = equipoRenta.getRenta();
+    /**
+     * Crea el traslado de entrega por asignar cuando ya están las dos cosas: todos los equipos listos
+     * y la entrega confirmada con el cliente. Da igual cuál pase primero.
+     */
+    public void programarEntregaSiEstaLista(Renta renta) {
         if (todosEn(renta, FaseEquipoRenta.LISTO_ENTREGA)
-                && renta.getEntregaDesde() != null
+                && renta.isEntregaConfirmada()
                 && !tieneTraslado(renta, TipoTraslado.ENTREGA)) {
             trasladoRepositorio.save(new Traslado(siguienteFolio(), renta, TipoTraslado.ENTREGA,
                     renta.getEntregaDesde(), renta.getEntregaHasta()));

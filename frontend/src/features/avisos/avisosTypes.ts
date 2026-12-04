@@ -15,6 +15,7 @@ export interface ApartadoProximo {
   equipos: EquipoApartado[];
   fechaInicio: string; // "2026-10-08"
   entregaDesde: string | null;
+  entregaConfirmada: boolean; // false mientras la oficina no la confirme con el cliente
   diasParaInicio: number; // 0 = hoy, 1 = mañana
   estadoCarta: Exclude<EstadoCarta, "FIRMADA">;
 }
@@ -40,7 +41,10 @@ export type TipoAvisoOperacion =
   | "EQUIPOS_RECIBIDOS"
   | "TAREA_REASIGNADA"
   | "TAREA_NO_COMPLETADA"
-  | "RENTA_CANCELADA"; // Comercial canceló el contrato (HU-26)
+  | "RENTA_CANCELADA" // Comercial canceló el contrato (HU-26)
+  | "EQUIPO_LISTO" // La revisión de salida terminó sin falla (OHU07)
+  | "FALLA_REPORTADA" // La revisión de salida encontró una falla (OHU07)
+  | "REGRESO_CON_DANOS"; // El equipo regresó peor que como salió (OHU16)
 
 export interface AvisoOperacion {
   id: number;

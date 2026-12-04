@@ -90,7 +90,7 @@ public class CotizacionService {
     }
 
     // Las reglas del cambio de estado. Repetir el estado actual es válido y no se revisa nada más
-    private static void revisarCambio(Cotizacion cotizacion, EstadoCotizacion nuevoEstado) {
+    private void revisarCambio(Cotizacion cotizacion, EstadoCotizacion nuevoEstado) {
         // Autorizar o rechazar un descuento tiene sus propias operaciones
         if (nuevoEstado != EstadoCotizacion.ENVIADA
                 && nuevoEstado != EstadoCotizacion.ACEPTADA
@@ -121,6 +121,10 @@ public class CotizacionService {
                 && (cotizacion.getAutorizacion() == null
                         || cotizacion.getAutorizacion().getResultado() != ResultadoAutorizacion.AUTORIZADA)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "El descuento necesita la autorización de gerencia");
+        }
+        // Otro contrato ya pagó su anticipo y apartó alguno de sus equipos en esas fechas (SCRUM-113)
+        if (nuevoEstado == EstadoCotizacion.ACEPTADA) {
+            contratos.revisarEquiposLibres(cotizacion, "Para aceptarla hay que cambiar o quitar esos equipos.");
         }
     }
 
@@ -194,6 +198,12 @@ public class CotizacionService {
     @Transactional(readOnly = true)
     public Set<Long> equiposEnOtraCotizacionAceptada(Cotizacion cotizacion) {
         return contratos.equiposEnOtraCotizacionAceptada(cotizacion);
+    }
+
+    /** Sus equipos que ya apartó otro contrato al pagar su anticipo, en las mismas fechas (SCRUM-113). */
+    @Transactional(readOnly = true)
+    public Set<Long> equiposBloqueados(Cotizacion cotizacion) {
+        return contratos.equiposBloqueados(cotizacion);
     }
 
     /**
