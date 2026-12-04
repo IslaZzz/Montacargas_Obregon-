@@ -7,7 +7,7 @@ import { ErrorApi } from "../../../services/apiClient";
 import { formatoHora } from "../../../utils/fechas";
 import { confirmarRecoleccion } from "./detalleApi";
 import type { DetalleRenta } from "./detalleTypes";
-import { diaDe, diaLargo, diaMes, horaDe, hoyTexto } from "./detalleUtils";
+import { diaDe, diaLargo, diaMes, horaActual, horaDe, hoyTexto } from "./detalleUtils";
 
 type Vista = "cancelada" | "programada" | "falta" | "confirmada" | "iniciada" | "realizada";
 
@@ -180,19 +180,24 @@ function ModalRecoleccion({ detalle, onCerrar, onGuardada }: ModalProps) {
     const propuesto = prevista ? diaDe(prevista) : detalle.fechaFin;
     return modificar || propuesto >= hoy ? propuesto : hoy;
   });
-  const [desde, setDesde] = useState(prevista ? horaDe(prevista) : "08:00");
+  // Propone la hora de la cotización; si es hoy y esa hora ya pasó, la siguiente hora completa
+  const [desde, setDesde] = useState(() => {
+    const hora = prevista ? horaDe(prevista) : "08:00";
+    return modificar ? hora : horaPropuesta(dia, hora, hoy);
+  });
   const [hasta, setHasta] = useState(() => {
-    if (prevista && finPrevisto && horaDe(finPrevisto) > horaDe(prevista)) return horaDe(finPrevisto);
-    return prevista ? dosHorasDespues(horaDe(prevista)) : "10:00";
+    if (prevista && horaDe(prevista) === desde && finPrevisto && horaDe(finPrevisto) > desde) return horaDe(finPrevisto);
+    return dosHorasDespues(desde);
   });
 
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
   const fechaPasada = dia !== "" && dia < hoy;
+  const horaPasada = dia === hoy && desde !== "" && desde <= horaActual();
   const horasAlReves = desde !== "" && hasta !== "" && hasta <= desde;
   const antesDeTiempo = dia !== "" && !fechaPasada && dia < detalle.fechaFin;
-  const valido = dia !== "" && desde !== "" && hasta !== "" && !fechaPasada && !horasAlReves;
+  const valido = dia !== "" && desde !== "" && hasta !== "" && !fechaPasada && !horaPasada && !horasAlReves;
 
   async function guardar() {
     if (!valido) return;
@@ -243,7 +248,13 @@ function ModalRecoleccion({ detalle, onCerrar, onGuardada }: ModalProps) {
           onChange={setDia}
         />
         <div className="recoleccion-modal-horas">
-          <Campo etiqueta="Desde" type="time" value={desde} onChange={setDesde} />
+          <Campo
+            etiqueta="Desde"
+            type="time"
+            value={desde}
+            error={horaPasada ? "Esa hora ya pasó." : undefined}
+            onChange={setDesde}
+          />
           <Campo
             etiqueta="Hasta"
             type="time"
@@ -281,6 +292,13 @@ function ModalRecoleccion({ detalle, onCerrar, onGuardada }: ModalProps) {
       </div>
     </Modal>
   );
+}
+
+// "12:10" de hoy con la cotización a las "08:00" → "13:00"
+function horaPropuesta(dia: string, hora: string, hoy: string) {
+  if (dia !== hoy || hora > horaActual()) return hora;
+  const siguiente = new Date().getHours() + 1;
+  return siguiente > 23 ? "23:00" : `${String(siguiente).padStart(2, "0")}:00`;
 }
 
 // "16:00" a "18:00"; no pasa de las 23:59

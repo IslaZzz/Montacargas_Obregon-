@@ -208,14 +208,14 @@ export default function HistorialRentas() {
           <>
             <div className="equipos-conteo">
               <span className="equipos-conteo-numero">{resumen ? resumen.enRenta : "–"}</span>
-              <span className="equipos-conteo-texto">En renta</span>
+              <span className="equipos-conteo-texto">Rentados en el mes</span>
             </div>
             <div className="equipos-conteo">
               <span className="equipos-conteo-numero">{resumen ? resumen.disponibles : "–"}</span>
-              <span className="equipos-conteo-texto">Disponibles</span>
+              <span className="equipos-conteo-texto">Sin rentar en el mes</span>
             </div>
             <p className="historial-resumen-nota">
-              Equipos rentados al menos un día del mes, y los que no salieron.
+              Rentados: los que estuvieron en renta al menos un día del mes. Sin rentar: los operativos que no salieron.
             </p>
           </>
         )}

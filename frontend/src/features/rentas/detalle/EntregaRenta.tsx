@@ -74,8 +74,9 @@ function ModalEntrega({ detalle, onCerrar, onGuardada }: ModalProps) {
     const propuesto = prevista ? diaDe(prevista) : detalle.fechaInicio;
     return propuesto >= primerDia ? propuesto : primerDia;
   });
-  const [desde, setDesde] = useState(prevista ? horaDe(prevista) : "08:00");
-  const [hasta, setHasta] = useState(() => dosHorasDespues(prevista ? horaDe(prevista) : "08:00"));
+  // Propone la hora de la cotización; si es hoy y esa hora ya pasó, la siguiente hora completa
+  const [desde, setDesde] = useState(() => horaPropuesta(dia, prevista ? horaDe(prevista) : "08:00", hoy));
+  const [hasta, setHasta] = useState(() => dosHorasDespues(desde));
 
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -198,6 +199,13 @@ function ModalEntrega({ detalle, onCerrar, onGuardada }: ModalProps) {
       </div>
     </Modal>
   );
+}
+
+// "12:10" de hoy con la cotización a las "08:00" → "13:00"
+function horaPropuesta(dia: string, hora: string, hoy: string) {
+  if (dia !== hoy || hora > horaActual()) return hora;
+  const siguiente = new Date().getHours() + 1;
+  return siguiente > 23 ? "23:00" : `${String(siguiente).padStart(2, "0")}:00`;
 }
 
 // "16:00" a "18:00"; no pasa de las 23:59

@@ -52,10 +52,6 @@ export default function AppLayout() {
             <span className="material-symbols-rounded">menu</span>
           </button>
 
-          <label className="buscador">
-            <input placeholder="Busca un folio, cliente o equipo" />
-            <span className="material-symbols-rounded">search</span>
-          </label>
           <span className="espacio" />
           <BotonAvisos />
           <MenuUsuario />
