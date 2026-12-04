@@ -22,6 +22,35 @@ import { atenderTarea } from "./mantenimientosApi";
 import { NOMBRE_ESTADO, TONO_ESTADO, posicionDeTarea } from "./mantenimientosTypes";
 import { useMantenimiento } from "./useMantenimiento";
 
+// Lo escrito en la tarea se guarda en el celular hasta que se guarda la atención; las fotos ya quedan en el servidor
+type Borrador = { trabajo: string; refacciones: string; tiempo: string; observaciones: string };
+const claveBorrador = (tareaId: number) => `borrador-tarea-${tareaId}`;
+
+function leerBorrador(tareaId: number): Borrador | null {
+  try {
+    const texto = localStorage.getItem(claveBorrador(tareaId));
+    return texto ? (JSON.parse(texto) as Borrador) : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarBorrador(tareaId: number, borrador: Borrador) {
+  try {
+    localStorage.setItem(claveBorrador(tareaId), JSON.stringify(borrador));
+  } catch {
+    // Sin almacenamiento la tarea sigue funcionando, solo sin borrador
+  }
+}
+
+function borrarBorrador(tareaId: number) {
+  try {
+    localStorage.removeItem(claveBorrador(tareaId));
+  } catch {
+    // Nada que hacer
+  }
+}
+
 /**
  * OHU19: registrar lo que se hizo en una tarea. Si ya estaba atendida, se corrige.
  * Pide el trabajo realizado y las 4 fotos (criterios 8, 11 a 13).
@@ -38,18 +67,26 @@ export default function AtenderTarea() {
   const [intentado, setIntentado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [borradorListo, setBorradorListo] = useState(false); // Ya se cargó el borrador; desde aquí se guarda
 
-  // Si se va a corregir, el formulario empieza con lo que ya se había guardado
+  // Empieza con el borrador si hay uno; si no, con lo que ya se había guardado al atenderla
   useEffect(() => {
     if (!tarea) return;
-    setTrabajo(tarea.trabajoRealizado ?? "");
-    setRefacciones(tarea.refacciones ?? "");
-    setTiempo(tarea.tiempoInvertido ?? "");
-    setObservaciones(tarea.observaciones ?? "");
+    const borrador = leerBorrador(tarea.id);
+    setTrabajo(borrador?.trabajo ?? tarea.trabajoRealizado ?? "");
+    setRefacciones(borrador?.refacciones ?? tarea.refacciones ?? "");
+    setTiempo(borrador?.tiempo ?? tarea.tiempoInvertido ?? "");
+    setObservaciones(borrador?.observaciones ?? tarea.observaciones ?? "");
+    setBorradorListo(true);
     listarFotos("TAREA_MANTENIMIENTO", tarea.id)
       .then((subidas) => setFotos(Object.fromEntries(subidas.map((f) => [f.etiqueta, f]))))
       .catch(() => setFotos({}));
   }, [tarea]);
+
+  // Cada cambio queda en el borrador, así que salir con la flecha no pierde lo escrito
+  useEffect(() => {
+    if (tarea && borradorListo) guardarBorrador(tarea.id, { trabajo, refacciones, tiempo, observaciones });
+  }, [tarea, borradorListo, trabajo, refacciones, tiempo, observaciones]);
 
   const volver = `/mantenimientos/${id}`;
 
@@ -88,6 +125,7 @@ export default function AtenderTarea() {
         tiempoInvertido: tiempo.trim() || null,
         observaciones: observaciones.trim() || null,
       });
+      borrarBorrador(tarea.id);
       navigate(volver, conNotificacion(editando ? "Cambios guardados" : `${tarea.titulo}: atendida`));
     } catch (e) {
       setFallo(mensajeDeError(e, "No se pudo guardar la atención."));
