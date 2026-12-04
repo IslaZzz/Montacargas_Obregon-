@@ -1,6 +1,8 @@
 package mx.montacargasobregon.backend.cotizaciones.servicio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,6 +20,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -111,9 +115,58 @@ class CotizacionServiceTest {
 
     @Test
     void enviarNoGeneraContratoNiRenta() {
+        cotizacion.definirPrecio();
+
         servicio.cambiarEstado(3L, EstadoCotizacion.ENVIADA);
 
         assertEquals(EstadoCotizacion.ENVIADA, cotizacion.getEstado());
         verifyNoInteractions(contratos, rentas);
+    }
+
+    @Test
+    void marcarEnviadaPasaUnBorradorConPrecioAEnviadaConFecha() {
+        cotizacion.definirPrecio();
+
+        servicio.cambiarEstado(3L, EstadoCotizacion.ENVIADA);
+
+        assertEquals(EstadoCotizacion.ENVIADA, cotizacion.getEstado());
+        assertNotNull(cotizacion.getFechaHoraEnvio());
+    }
+
+    @Test
+    void unaEnviadaConfirmadaOtraVezNoCambia() {
+        cotizacion.definirPrecio();
+        LocalDateTime enviada = LocalDateTime.of(2026, 11, 12, 10, 0);
+        cotizacion.cambiarEstado(EstadoCotizacion.ENVIADA, enviada);
+
+        servicio.cambiarEstado(3L, EstadoCotizacion.ENVIADA);
+
+        assertEquals(EstadoCotizacion.ENVIADA, cotizacion.getEstado());
+        assertEquals(enviada, cotizacion.getFechaHoraEnvio());
+    }
+
+    @Test
+    void unBorradorSinPrecioResponde409() {
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.cambiarEstado(3L, EstadoCotizacion.ENVIADA));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Esta cotización no se puede enviar en su estado actual.", error.getReason());
+        assertEquals(EstadoCotizacion.BORRADOR, cotizacion.getEstado());
+        assertNull(cotizacion.getFechaHoraEnvio());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = EstadoCotizacion.class, names = { "ACEPTADA", "RECHAZADA", "EN_AUTORIZACION" })
+    void unEstadoQueNoSeEnviaResponde409(EstadoCotizacion estado) {
+        cotizacion.definirPrecio();
+        ReflectionTestUtils.setField(cotizacion, "estado", estado);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> servicio.cambiarEstado(3L, EstadoCotizacion.ENVIADA));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(estado, cotizacion.getEstado());
+        assertNull(cotizacion.getFechaHoraEnvio());
     }
 }

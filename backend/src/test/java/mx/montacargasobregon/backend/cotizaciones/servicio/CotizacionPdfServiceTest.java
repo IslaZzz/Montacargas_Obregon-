@@ -2,7 +2,13 @@ package mx.montacargasobregon.backend.cotizaciones.servicio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,6 +26,7 @@ import mx.montacargasobregon.backend.comun.DatosContactoSitio;
 import mx.montacargasobregon.backend.comun.DatosDireccion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.Cotizacion;
 import mx.montacargasobregon.backend.cotizaciones.modelo.EquipoCotizacion;
+import mx.montacargasobregon.backend.cotizaciones.modelo.EstadoCotizacion;
 import mx.montacargasobregon.backend.equipos.modelo.Categoria;
 import mx.montacargasobregon.backend.equipos.modelo.Equipo;
 import mx.montacargasobregon.backend.equipos.modelo.Modelo;
@@ -52,6 +59,20 @@ class CotizacionPdfServiceTest {
         assertContiene(texto, "IVA (16%)");
         assertContiene(texto, "$1,360.00");
         assertContiene(texto, "$9,860.00");
+    }
+
+    @Test
+    void descargarElPdfNoCambiaElEstado() {
+        Cotizacion cotizacion = cotizacionDePrueba();
+        cotizacion.definirPrecio();
+        CotizacionService cotizaciones = mock(CotizacionService.class);
+        when(cotizaciones.obtener(1L)).thenReturn(cotizacion);
+
+        new CotizacionPdfService(cotizaciones).generar(1L);
+
+        assertEquals(EstadoCotizacion.BORRADOR, cotizacion.getEstado());
+        assertNull(cotizacion.getFechaHoraEnvio());
+        verify(cotizaciones, never()).cambiarEstado(any(), any());
     }
 
     @Test
