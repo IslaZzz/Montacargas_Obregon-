@@ -1,0 +1,170 @@
+.consulta-filtros {
+  max-width: 900px;
+}
+
+.consulta-categorias {
+  position: relative;
+}
+
+.consulta-categorias summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.consulta-categorias summary::-webkit-details-marker {
+  display: none;
+}
+
+.consulta-categorias fieldset {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  background: var(--off-white-background);
+  border: 2px solid var(--secondary-mint);
+  border-radius: 10px;
+  box-shadow: 0 8px 16px rgba(15, 61, 76, 0.12);
+}
+
+.consulta-categorias label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  color: var(--text-foreground);
+  cursor: pointer;
+}
+
+.consulta-categorias input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary-teal);
+}
+
+.consulta-categorias .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.consulta-fechas {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 48px;
+}
+
+.consulta-fechas div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.consulta-fechas strong {
+  color: var(--primary-teal);
+  font-size: 18px;
+}
+
+.consulta-fechas .btn {
+  margin-left: auto;
+}
+
+.consulta-cuerpo {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.consulta-resultados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.consulta-categoria.sin-libres {
+  background: var(--selection-gray);
+  border-color: var(--light-gray);
+}
+
+.pagina .consulta-libres {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.consulta-libres strong {
+  font: 800 48px/1 "Manrope", sans-serif;
+  color: var(--primary-teal);
+}
+
+.consulta-linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.consulta-linea > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.consulta-linea strong {
+  color: var(--primary-teal);
+}
+
+.consulta-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.consulta-cantidad button:not(.solicitud-enlace) {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--primary-teal);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--primary-teal);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.consulta-cantidad button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .consulta-cuerpo,
+  .consulta-resultados {
+    grid-template-columns: 1fr;
+  }
+
+  .consulta-fechas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .consulta-fechas .btn {
+    margin-left: 0;
+  }
+
+  .consulta-linea {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
