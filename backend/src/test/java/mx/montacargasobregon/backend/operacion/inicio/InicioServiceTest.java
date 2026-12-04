@@ -98,6 +98,22 @@ class InicioServiceTest {
         when(rentaRepositorio.findAll()).thenReturn(List.of());
     }
 
+    // El traslado ya salió con el equipo: la entrega no está en riesgo aunque la renta siga programada
+    @Test
+    void consultar_noAvisaEntregaEnRiesgo_cuandoLosEquiposYaVanEnTraslado() {
+        Renta programada = renta(20L, "R-2091", HOY, HOY.plusDays(10));
+        programada.confirmarEntrega(HOY.atTime(14, 0), HOY.atTime(16, 0));
+        equipo(programada, "MC-030", FaseEquipoRenta.EN_TRASLADO);
+        when(trasladoRepositorio.listarTodosConRelaciones()).thenReturn(List.of());
+        when(revisionRepositorio.listar()).thenReturn(List.of());
+        when(mantenimientoRepositorio.listar()).thenReturn(List.of());
+        when(rentaRepositorio.findAll()).thenReturn(List.of(programada));
+
+        InicioResponse inicio = servicio.consultar(AHORA);
+
+        assertTrue(inicio.avisos().stream().noneMatch(a -> a.tipo() == TipoAviso.ENTREGA_EN_RIESGO));
+    }
+
     @Test
     void consultar_juntaPendientesAvisosYOperaciones() {
         // Programada con entrega hoy y un equipo todavía sin preparar

@@ -149,8 +149,11 @@ public class InicioService {
                 continue;
             }
             long total = renta.getEquipos().stream().filter(er -> er.getFase() != FaseEquipoRenta.CANCELADO).count();
-            long listos = renta.getEquipos().stream().filter(er -> er.getFase() == FaseEquipoRenta.LISTO_ENTREGA).count();
-            long faltan = total - listos;
+            // Faltan los que no han pasado su revisión de salida; los que ya salieron en el traslado ya están preparados
+            long faltan = renta.getEquipos().stream()
+                    .filter(er -> er.getFase() == FaseEquipoRenta.RESERVADO
+                            || er.getFase() == FaseEquipoRenta.EN_REVISION_SALIDA)
+                    .count();
             if (faltan > 0) {
                 avisos.add(new Aviso(TipoAviso.ENTREGA_EN_RIESGO,
                         "Entrega " + (dia.equals(hoy) ? "hoy" : "mañana") + " - Renta " + renta.getFolio(),
