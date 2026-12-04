@@ -1,5 +1,6 @@
 package mx.montacargasobregon.backend.reportes;
 
+import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo;
 import mx.montacargasobregon.backend.rentas.modelo.EstadoRenta;
 import mx.montacargasobregon.backend.reportes.ReporteEquipos.PorCategoria;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.EquipoMasRentado;
+import mx.montacargasobregon.backend.reportes.ReporteRentas.Ganancias;
 import mx.montacargasobregon.backend.reportes.ReporteRentas.PorMes;
 
 /** Calcula los datos de los reportes de operación y ocupación (OHU-23). */
@@ -91,7 +93,7 @@ public class ReporteService {
                 ReporteEquipos.porcentaje(numRentados, total), categorias);
     }
 
-    /** Rentas del periodo por estado, el equipo más rentado y las que empezaron cada mes. */
+    /** Rentas del periodo por estado, el equipo más rentado, las ganancias y las que empezaron cada mes. */
     @Transactional(readOnly = true)
     public ReporteRentas rentas(Periodo periodo) {
         Map<EstadoRenta, Integer> porEstado = new EnumMap<>(EstadoRenta.class);
@@ -112,8 +114,11 @@ public class ReporteService {
         repositorio.iniciosDeRentaEntre(primero.atDay(1), ultimo.atEndOfMonth())
                 .forEach(inicio -> porMes.merge(YearMonth.from(inicio), 1, Integer::sum));
 
+        // F-90: los meses del periodo se distinguen de los que solo están como contexto
+        YearMonth inicioPeriodo = YearMonth.from(periodo.desde());
         List<PorMes> meses = new ArrayList<>();
-        porMes.forEach((mes, rentas) -> meses.add(new PorMes(mes.toString(), nombreCorto(mes), rentas)));
+        porMes.forEach((mes, rentas) -> meses.add(
+                new PorMes(mes.toString(), nombreCorto(mes), rentas, !mes.isBefore(inicioPeriodo))));
 
         int total = porEstado.values().stream().mapToInt(Integer::intValue).sum();
         return new ReporteRentas(periodo.desde(), periodo.hasta(), total,
@@ -122,7 +127,13 @@ public class ReporteService {
                 porEstado.getOrDefault(EstadoRenta.CERRADA, 0),
                 porEstado.getOrDefault(EstadoRenta.CANCELADA, 0),
                 masRentado(periodo),
+                new Ganancias(cero(repositorio.pagosEntre(periodo.desde(), periodo.hasta())),
+                        cero(repositorio.cobrosEntre(periodo.desde(), periodo.hasta()))),
                 meses);
+    }
+
+    private static BigDecimal cero(BigDecimal valor) {
+        return valor == null ? BigDecimal.ZERO : valor;
     }
 
     // El primero de la lista es el que estuvo en más rentas; si otros empatan, se dice cuántos

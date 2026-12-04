@@ -143,11 +143,26 @@ class ReporteServiceTest {
         assertEquals(2, r.finalizadas());
         assertEquals(1, r.canceladas());
         assertEquals(6, r.porMes().size());
-        assertEquals(new ReporteRentas.PorMes("2026-05", "may 2026", 1), r.porMes().get(0));
-        assertEquals(new ReporteRentas.PorMes("2026-08", "ago 2026", 0), r.porMes().get(3));
-        assertEquals(new ReporteRentas.PorMes("2026-10", "oct 2026", 3), r.porMes().get(5));
+        // F-90: de mayo a septiembre son contexto; octubre es el periodo
+        assertEquals(new ReporteRentas.PorMes("2026-05", "may 2026", 1, false), r.porMes().get(0));
+        assertEquals(new ReporteRentas.PorMes("2026-08", "ago 2026", 0, false), r.porMes().get(3));
+        assertEquals(new ReporteRentas.PorMes("2026-10", "oct 2026", 3, true), r.porMes().get(5));
         // Sin rentas por equipo no hay equipo más rentado
         assertNull(r.masRentado());
+    }
+
+    @Test
+    void lasGananciasSumanLosPagosYLosCobrosDelPeriodo() {
+        when(repositorio.rentasEntre(any(), any())).thenReturn(List.of());
+        when(repositorio.iniciosDeRentaEntre(any(), any())).thenReturn(List.of());
+        when(repositorio.pagosEntre(OCTUBRE.desde(), OCTUBRE.hasta())).thenReturn(new BigDecimal("12500.00"));
+        when(repositorio.cobrosEntre(OCTUBRE.desde(), OCTUBRE.hasta())).thenReturn(new BigDecimal("3500.00"));
+
+        ReporteRentas r = servicio.rentas(OCTUBRE);
+
+        assertEquals(new BigDecimal("12500.00"), r.ganancias().pagos());
+        assertEquals(new BigDecimal("3500.00"), r.ganancias().cobros());
+        assertEquals(new BigDecimal("16000.00"), r.ganancias().total());
     }
 
     @Test
