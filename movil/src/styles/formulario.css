@@ -194,6 +194,13 @@
   font-weight: 600;
   line-height: 1.2;
 }
+/* Casilla sin foto después de intentar guardar */
+.foto-obligatoria {
+  position: relative;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rojo-fuerte);
+}
 .foto-lista {
   border-color: var(--verde-fuerte);
   background: var(--verde);

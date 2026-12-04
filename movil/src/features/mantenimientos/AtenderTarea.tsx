@@ -19,10 +19,13 @@ import { mensajeDeError } from "../../services/api";
 import { listarFotos, subirFoto } from "../../services/fotosApi";
 import type { Foto } from "../../services/fotosApi";
 import { atenderTarea } from "./mantenimientosApi";
-import { posicionDeTarea } from "./mantenimientosTypes";
+import { NOMBRE_ESTADO, TONO_ESTADO, posicionDeTarea } from "./mantenimientosTypes";
 import { useMantenimiento } from "./useMantenimiento";
 
-/** OHU19: registrar lo que se hizo en una tarea. Si ya estaba atendida, se corrige. */
+/**
+ * OHU19: registrar lo que se hizo en una tarea. Si ya estaba atendida, se corrige.
+ * Pide el trabajo realizado y las 4 fotos (criterios 8, 11 a 13).
+ */
 export default function AtenderTarea() {
   const navigate = useNavigate();
   const { id, mantenimiento, tarea, error } = useMantenimiento();
@@ -59,10 +62,20 @@ export default function AtenderTarea() {
   }
 
   const editando = tarea.estado === "ATENDIDA";
+  const fotosFaltantes = mantenimiento.fotosPorTarea.filter((n) => !fotos[n]).length;
+  const camposFaltantes = trabajo.trim() ? 0 : 1;
+
+  // "Faltan 1 campo y 2 fotos"
+  function textoFaltantes(): string {
+    const partes = [];
+    if (camposFaltantes > 0) partes.push(`${camposFaltantes} campo`);
+    if (fotosFaltantes > 0) partes.push(`${fotosFaltantes} foto${fotosFaltantes === 1 ? "" : "s"}`);
+    return partes.length === 0 ? "Completo" : `Falta${camposFaltantes + fotosFaltantes === 1 ? "" : "n"} ${partes.join(" y ")}`;
+  }
 
   async function guardar() {
     if (!tarea) return;
-    if (!trabajo.trim()) {
+    if (camposFaltantes > 0 || fotosFaltantes > 0) {
       setIntentado(true);
       return;
     }
@@ -85,12 +98,20 @@ export default function AtenderTarea() {
   return (
     <Pantalla
       barraSuperior={
-        <BarraSuperior atras={volver} titulo={`Equipo ${mantenimiento.unidad}`} chip={<Chip tono="azul">En curso</Chip>} />
+        <BarraSuperior
+          atras={volver}
+          titulo={`Equipo ${mantenimiento.unidad}`}
+          chip={
+            <Chip tono={TONO_ESTADO[mantenimiento.estado] ?? "azul"}>
+              {NOMBRE_ESTADO[mantenimiento.estado] ?? "En curso"}
+            </Chip>
+          }
+        />
       }
       barraAccion={
         <BarraAccion
           progreso={{
-            texto: posicionDeTarea(mantenimiento, tarea),
+            texto: `${posicionDeTarea(mantenimiento, tarea)}. ${textoFaltantes()}`,
             valor: (mantenimiento.tareas.findIndex((t) => t.id === tarea.id) + 1) / mantenimiento.tareas.length,
           }}
         >
@@ -120,7 +141,7 @@ export default function AtenderTarea() {
         </ListaDatos>
       </Tarjeta>
 
-      {tarea.incidencia && !editando && (
+      {tarea.incidencia && (
         <Aviso tipo="error" titulo="Tiene una incidencia">
           {tarea.incidencia}
         </Aviso>
@@ -150,9 +171,11 @@ export default function AtenderTarea() {
         onCambio={setTiempo}
       />
       <CampoFotos
-        etiqueta="Fotos de esta tarea (opcional)"
+        etiqueta="Fotos de esta tarea"
+        obligatorio
         requeridas={mantenimiento.fotosPorTarea}
         subidas={fotos}
+        error={intentado && fotosFaltantes > 0 ? "Toma las 4 fotos de la tarea" : undefined}
         onSubir={async (etiqueta, archivo) => {
           const foto = await subirFoto("TAREA_MANTENIMIENTO", tarea.id, etiqueta, archivo);
           setFotos((actual) => ({ ...actual, [etiqueta]: foto }));
@@ -160,12 +183,11 @@ export default function AtenderTarea() {
       />
       <CampoNota etiqueta="Observaciones (opcional)" valor={observaciones} onCambio={setObservaciones} maximo={500} />
 
-      {!editando && (
-        <button type="button" className="boton-texto" onClick={() => navigate(`${volver}/tareas/${tarea.id}/incidencia`)}>
-          <Icono nombre="report" />
-          No puedo completar esta tarea
-        </button>
-      )}
+      {/* F-50: también en "Editar tarea", por si se dio por atendida por error */}
+      <button type="button" className="boton-texto" onClick={() => navigate(`${volver}/tareas/${tarea.id}/incidencia`)}>
+        <Icono nombre="report" />
+        No puedo completar esta tarea
+      </button>
     </Pantalla>
   );
 }
