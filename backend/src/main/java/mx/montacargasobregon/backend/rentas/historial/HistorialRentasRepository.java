@@ -25,10 +25,10 @@ public interface HistorialRentasRepository extends Repository<Renta, Long> {
         """)
     List<Long> equiposRentadosEntre(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
 
-    // Equipos que forman parte de la flotilla: todos menos los dados de baja
+    // Equipos que se pueden rentar hoy: ni en mantenimiento, ni fuera de servicio, ni dados de baja
     @Query("""
         select e.id from Equipo e
-        where e.estado <> mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo.BAJA
+        where e.estado = mx.montacargasobregon.backend.equipos.modelo.EstadoEquipo.OPERATIVO
         """)
-    List<Long> equiposDeLaFlotilla();
+    List<Long> equiposOperativos();
 }

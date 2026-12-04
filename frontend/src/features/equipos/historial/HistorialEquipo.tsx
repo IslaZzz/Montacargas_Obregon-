@@ -25,6 +25,7 @@ import {
   EVENTOS_POR_PAGINA,
   NOMBRE_RESULTADO,
   NOMBRE_TIPO,
+  SIN_EVENTOS,
   fechaEvento,
   filtrarEventos,
   periodoCorto,
@@ -231,14 +232,25 @@ export default function HistorialEquipo() {
             </Chip>
           )}
         </div>
-        <p className="evento-titulo">{deRevision ? "Daño encontrado en la devolución" : d.titulo}</p>
+        {/* F-69: el daño y el cobro se distinguen por su ícono y su título */}
+        <p className={`evento-titulo evento-dano-${deRevision ? "reportado" : "cobro"}`}>
+          <span className="material-symbols-rounded" aria-hidden="true">
+            {deRevision ? "warning" : "payments"}
+          </span>
+          {deRevision ? "Daño reportado en devolución" : `Cobro por daño: ${d.titulo}`}
+        </p>
         <dl className="evento-datos">
           <Dato etiqueta="Quién">
             {d.quien ? `${d.quien}, ${deRevision ? "mecánico" : "registró el cobro"}` : "Sin registro"}
           </Dato>
           <Dato etiqueta="Desde">{deRevision ? "App móvil, revisión de devolución" : "Web, cobro por daños"}</Dato>
           <Dato etiqueta="Renta">{verRenta(d.rentaId, d.rentaFolio)}</Dato>
-          {d.detalle && <Dato etiqueta="Detalle">{d.detalle}</Dato>}
+          {d.detalle && (
+            <Dato etiqueta="Lo que anotó">
+              {/* Un renglón por punto que no salió bien */}
+              <span className="evento-renglones">{d.detalle}</span>
+            </Dato>
+          )}
         </dl>
       </>
     );
@@ -287,7 +299,7 @@ export default function HistorialEquipo() {
           <p className="historial-equipo-vacio">
             {filtro === "all"
               ? "Este equipo todavía no tiene rentas, mantenimientos ni daños registrados."
-              : `Este equipo no tiene ${NOMBRE_TIPO[filtro as TipoEvento].toLowerCase()} registrados.`}
+              : SIN_EVENTOS[filtro as TipoEvento]}
           </p>
         ) : (
           <ol className="historial-equipo-eventos">
