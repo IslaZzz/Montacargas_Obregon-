@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -21,6 +23,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import mx.montacargasobregon.backend.mantenimientos.repositorio.MantenimientoRepository;
+import mx.montacargasobregon.backend.personal.dto.PersonalRequest;
 import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.personal.modelo.TipoPersonal;
 import mx.montacargasobregon.backend.personal.repositorio.PersonalRepository;
@@ -140,5 +143,36 @@ class PersonalServiceTest {
         assertEquals("No se puede dar de baja: tiene pendientes 1 revisión y 3 mantenimientos. "
                 + "Reasígnalos o termínalos primero.", ex.getReason());
         assertTrue(rafael.isActivo());
+    }
+
+    // BUG-17: el rol no se cambia con trabajo pendiente
+    @Test
+    void actualizar_responde409_cuandoCambiaElRolConTrabajoPendiente() {
+        when(repositorio.findById(1L)).thenReturn(Optional.of(rafael));
+        when(repositorio.existsByCodigoAndIdNot("MEC-10", 1L)).thenReturn(false);
+        when(traslados.countByResponsableIdAndEstadoIn(eq(1L), any())).thenReturn(0L);
+        when(revisiones.countByMecanicoIdAndEstadoIn(eq(1L), any())).thenReturn(0L);
+        when(mantenimientos.countByMecanicoIdAndEstadoIn(eq(1L), any())).thenReturn(1L);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> servicio.actualizar(1L,
+                new PersonalRequest("MEC-10", "Rafael", "Amaya", null, TipoPersonal.OP_TRASLADO)));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals("No se puede cambiar el rol: tiene pendientes 1 mantenimiento. "
+                + "Reasígnalos o termínalos primero.", ex.getReason());
+        assertEquals(TipoPersonal.MECANICO, rafael.getTipo());
+    }
+
+    @Test
+    void actualizar_cambiaElNombreAunqueTengaTrabajoPendiente() {
+        when(repositorio.findById(1L)).thenReturn(Optional.of(rafael));
+        when(repositorio.existsByCodigoAndIdNot("MEC-10", 1L)).thenReturn(false);
+
+        Personal actualizado = servicio.actualizar(1L,
+                new PersonalRequest("MEC-10", "Rafael Ángel", "Amaya", null, TipoPersonal.MECANICO));
+
+        // Sin cambio de rol no se revisa lo pendiente
+        assertEquals("Rafael Ángel", actualizado.getNombres());
+        verify(mantenimientos, never()).countByMecanicoIdAndEstadoIn(any(), any());
     }
 }

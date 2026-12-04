@@ -111,8 +111,7 @@ export default function EditarPersonal() {
         }
       >
         <p>
-          Ya no aparecerá para asignarle tareas y, si tiene la app abierta, su sesión se cerrará. Sus registros
-          anteriores se conservan.
+          Ya no aparecerá para asignarle tareas. Sus registros anteriores se conservan.
         </p>
         {errorBaja && (
           <Aviso tipo="error" titulo="No se pudo dar de baja">
