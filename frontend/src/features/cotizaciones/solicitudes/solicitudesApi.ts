@@ -1,5 +1,7 @@
 import { getApi, patchApi, postApi } from "../../../services/apiClient";
 import type {
+  CategoriaLibre,
+  CategoriaPublica,
   ClienteCandidato,
   DatosSolicitud,
   EstadoSolicitud,
@@ -17,6 +19,13 @@ export type {
   LineaSolicitud,
   Solicitud,
 } from "./solicitudesTypes";
+
+export const listarCategoriasPublicas = () => getApi<CategoriaPublica[]>("/publico/categorias");
+
+export const consultarDisponibilidad = (desde: string, hasta: string, categoriaIds: number[]) => {
+  const filtro = categoriaIds.map((id) => `&categoriaIds=${id}`).join("");
+  return getApi<CategoriaLibre[]>(`/publico/disponibilidad?desde=${desde}&hasta=${hasta}${filtro}`);
+};
 
 // POST /api/solicitudes, público: el cliente envía su solicitud
 export const enviarSolicitud = (datos: DatosSolicitud) =>

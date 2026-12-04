@@ -27,7 +27,8 @@ import mx.montacargasobregon.backend.usuarios.TipoUsuario;
 
 /**
  * Inicio de sesión (HU-28): todo /api pide una sesión abierta, menos iniciarla y cerrarla,
- * y lo que usa la solicitud pública (HU-10): enviar la solicitud y buscar el código postal.
+ * y lo que usa el cliente sin sesión: enviar la solicitud y buscar el código postal (HU-10),
+ * y consultar categorías y disponibilidad (HU-31).
  * La sesión vive en el servidor y el navegador solo guarda su cookie.
  * Acceso por rol (HU-29): las rutas de SOLO_GERENCIA responden 403 a un auxiliar.
  */
@@ -62,6 +63,8 @@ public class SeguridadConfig {
                         .requestMatchers(HttpMethod.POST, "/api/solicitudes").permitAll()
                         // La solicitud pública (HU-10) completa colonia, ciudad y estado con el C.P.
                         .requestMatchers(HttpMethod.GET, "/api/codigos-postales/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/publico/categorias", "/api/publico/disponibilidad")
+                                .permitAll()
                         // Acceso por rol (HU-29): lo de estas rutas es solo para gerencia
                         .requestMatchers(SOLO_GERENCIA).hasRole(TipoUsuario.GERENTE.name())
                         .requestMatchers(HttpMethod.POST, ALTAS_DE_GERENCIA).hasRole(TipoUsuario.GERENTE.name())

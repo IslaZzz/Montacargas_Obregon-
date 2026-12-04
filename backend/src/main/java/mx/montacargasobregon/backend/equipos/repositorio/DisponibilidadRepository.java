@@ -20,6 +20,8 @@ public interface DisponibilidadRepository extends JpaRepository<Equipo, Long> {
     // Equipos de una categoría en estado operativo
     List<Equipo> findByModeloCategoriaIdAndEstadoOrderByNumeroUnidad(Long categoriaId, EstadoEquipo estado);
 
+    List<Equipo> findByEstado(EstadoEquipo estado);
+
     // Equipos ocupados por una renta: en revisión de entrada, o en una renta activa que se cruza con el rango
     @Query("""
             SELECT DISTINCT er.equipo.id FROM EquipoRenta er

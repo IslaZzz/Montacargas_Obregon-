@@ -130,8 +130,8 @@ export default function DetalleCotizacion() {
 
   // Ventana de envío abierta (HU-19): las opciones o el formulario de correo
   const [dialogoEnvio, setDialogoEnvio] = useState<"opciones" | "correo" | null>(null);
-  // Cómo terminó el envío por WhatsApp: muestra el aviso de arriba
-  const [avisoWhatsApp, setAvisoWhatsApp] = useState<ResultadoWhatsApp | null>(null);
+  const [whatsAppAbierto, setWhatsAppAbierto] = useState<ResultadoWhatsApp | null>(null);
+  const [enviadaPorWhatsApp, setEnviadaPorWhatsApp] = useState(false);
   // Correo al que se acaba de mandar: muestra «Correo enviado» (TC-19-07)
   const [correoEnviado, setCorreoEnviado] = useState<string | null>(null);
 
@@ -177,6 +177,30 @@ export default function DetalleCotizacion() {
       setConfirmando(null);
     }
   }
+
+  async function confirmarEnvioWhatsApp() {
+    if (!cotizacion) return;
+    setGuardando(true);
+    setError("");
+    try {
+      setCotizacion(await cambiarEstadoCotizacion(cotizacion.id, "ENVIADA"));
+      setEnviadaPorWhatsApp(true);
+    } catch (e) {
+      setError(
+        e instanceof ErrorApi && e.message
+          ? e.message
+          : "No se pudo marcar la cotización como Enviada. Intenta de nuevo.",
+      );
+    } finally {
+      setGuardando(false);
+      setWhatsAppAbierto(null);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  const cerrarWhatsApp = () => {
+    if (!guardando) setWhatsAppAbierto(null);
+  };
 
   const avisoError = error && (
     <div className="aviso-error" role="alert">
@@ -422,19 +446,15 @@ export default function DetalleCotizacion() {
         </div>
       )}
 
-      {/* Después de WhatsApp: el sistema no puede confirmar el envío, así que no cambia el estado (HU-19) */}
-      {avisoWhatsApp && (
-        <div className="aviso-info" role="status">
-          <span className="material-symbols-rounded" aria-hidden="true">
-            chat
-          </span>
-          <p>
-            {avisoWhatsApp === "descargado"
-              ? `Se descargó ${c.folio}.pdf y se abrió WhatsApp con el mensaje: adjunta el PDF en el chat y presiona Enviar. `
-              : "Se abrió el menú de compartir con el PDF y el mensaje. "}
-            La cotización sigue en «{c.estado === "ENVIADA" ? "Enviada" : "Borrador"}» porque
-            el sistema no puede confirmar el envío por WhatsApp.
-          </p>
+      {enviadaPorWhatsApp && (
+        <div className="aviso-exito" role="status">
+          <span className="material-symbols-rounded">check_circle</span>
+          <div>
+            <strong>Cotización enviada</strong>
+            <p>
+              La cotización {c.folio} se mandó por WhatsApp. Quedó en «Enviada».
+            </p>
+          </div>
         </div>
       )}
 
@@ -558,7 +578,7 @@ export default function DetalleCotizacion() {
                   type="button"
                   className="btn btn-primary btn-grande"
                   onClick={() => {
-                    setAvisoWhatsApp(null);
+                    setEnviadaPorWhatsApp(false);
                     setCorreoEnviado(null);
                     setDialogoEnvio("opciones");
                   }}
@@ -799,12 +819,48 @@ export default function DetalleCotizacion() {
           onCerrar={() => setDialogoEnvio(null)}
           onWhatsApp={(resultado) => {
             setDialogoEnvio(null);
-            setAvisoWhatsApp(resultado);
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            setWhatsAppAbierto(resultado);
           }}
           onCorreo={() => setDialogoEnvio("correo")}
         />
       )}
+
+      <Modal
+        abierto={whatsAppAbierto !== null}
+        titulo="¿Ya se la mandaste al cliente?"
+        onCerrar={cerrarWhatsApp}
+        acciones={
+          <div className="confirmacion-botones">
+            <button
+              type="button"
+              className="btn btn-tertiary btn-grande"
+              disabled={guardando}
+              onClick={cerrarWhatsApp}
+            >
+              Todavía no
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-grande"
+              disabled={guardando}
+              onClick={confirmarEnvioWhatsApp}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">
+                check
+              </span>
+              Sí, ya la mandé
+            </button>
+          </div>
+        }
+      >
+        <p>
+          {whatsAppAbierto === "descargado"
+            ? `Se descargó ${c.folio}.pdf y se abrió WhatsApp con el mensaje: adjunta el PDF en el chat y presiona Enviar.`
+            : "Se abrió el menú de compartir con el PDF y el mensaje."}
+          {c.estado === "BORRADOR" &&
+            " Cuando el cliente la tenga, confírmalo para que la cotización pase a «Enviada»."}
+        </p>
+      </Modal>
 
       {/* Formulario de correo: al enviarse, la cotización regresa ya en Enviada (HU-19) */}
       {dialogoEnvio === "correo" && (

@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -43,10 +45,6 @@ public class DisponibilidadService {
     public DisponibilidadResponse consultar(Long categoriaId, Long etiquetaId, LocalDate desde, LocalDate hasta) {
         revisarRango(desde, hasta);
 
-        // Se deja 1 día de margen antes y después
-        LocalDate inicioMargen = desde.minusDays(1);
-        LocalDate finMargen = hasta.plusDays(1);
-
         // Equipos de la categoría que se pueden rentar, con la etiqueta si se pidió
         List<Equipo> candidatos = repositorio
                 .findByModeloCategoriaIdAndEstadoOrderByNumeroUnidad(categoriaId, EstadoEquipo.OPERATIVO)
@@ -55,9 +53,7 @@ public class DisponibilidadService {
                         || e.getEtiquetas().stream().anyMatch(t -> t.getId().equals(etiquetaId)))
                 .toList();
 
-        // Equipos ocupados por rentas, también las que nacieron al pagar el anticipo de un contrato
-        Set<Long> ocupados = new HashSet<>(repositorio.idsOcupadosPorRentas(
-                FaseEquipoRenta.EN_REVISION_ENTRADA, FASES_TERMINADAS, RENTAS_ACTIVAS, inicioMargen, finMargen));
+        Set<Long> ocupados = ocupados(desde, hasta);
 
         List<EquipoDisponibleResponse> disponibles = candidatos.stream()
                 .filter(e -> !ocupados.contains(e.getId()))
@@ -70,6 +66,21 @@ public class DisponibilidadService {
                 .toList();
 
         return new DisponibilidadResponse(disponibles, candidatos.size() - disponibles.size());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Long> libresPorCategoria(LocalDate desde, LocalDate hasta) {
+        Set<Long> ocupados = ocupados(desde, hasta);
+        return repositorio.findByEstado(EstadoEquipo.OPERATIVO).stream()
+                .filter(e -> !ocupados.contains(e.getId()))
+                .collect(Collectors.groupingBy(e -> e.getModelo().getCategoria().getId(), Collectors.counting()));
+    }
+
+    // Equipos ocupados por rentas, también las que nacieron al pagar el anticipo de un contrato.
+    // Se deja 1 día de margen antes y después
+    private Set<Long> ocupados(LocalDate desde, LocalDate hasta) {
+        return new HashSet<>(repositorio.idsOcupadosPorRentas(FaseEquipoRenta.EN_REVISION_ENTRADA,
+                FASES_TERMINADAS, RENTAS_ACTIVAS, desde.minusDays(1), hasta.plusDays(1)));
     }
 
     /**
