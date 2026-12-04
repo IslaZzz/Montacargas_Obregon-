@@ -122,7 +122,7 @@ export default function BloqueCobros({
             </Button>
           )}
 
-          <p className="cobros-nota">Se puede registrar aunque la renta esté cerrada.</p>
+          {tienePermiso && <p className="cobros-nota">Se puede registrar aunque la renta esté cerrada.</p>}
         </>
       ) : (
         <>
