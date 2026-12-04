@@ -40,7 +40,10 @@ export type TipoAvisoOperacion =
   | "EQUIPOS_RECIBIDOS"
   | "TAREA_REASIGNADA"
   | "TAREA_NO_COMPLETADA"
-  | "RENTA_CANCELADA"; // Comercial canceló el contrato (HU-26)
+  | "RENTA_CANCELADA" // Comercial canceló el contrato (HU-26)
+  | "EQUIPO_LISTO" // La revisión de salida terminó sin falla (OHU07)
+  | "FALLA_REPORTADA" // La revisión de salida encontró una falla (OHU07)
+  | "REGRESO_CON_DANOS"; // El equipo regresó peor que como salió (OHU16)
 
 export interface AvisoOperacion {
   id: number;

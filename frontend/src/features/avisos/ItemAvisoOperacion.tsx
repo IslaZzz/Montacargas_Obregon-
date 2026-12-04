@@ -9,6 +9,9 @@ const ICONO: Record<TipoAvisoOperacion, string> = {
   TAREA_REASIGNADA: "swap_horiz",
   TAREA_NO_COMPLETADA: "build",
   RENTA_CANCELADA: "block",
+  EQUIPO_LISTO: "fact_check",
+  FALLA_REPORTADA: "build",
+  REGRESO_CON_DANOS: "warning",
 };
 
 const HORA = new Intl.DateTimeFormat("es-MX", {
@@ -27,16 +30,18 @@ interface Props {
 // Un aviso de los traslados o de los mantenimientos: qué pasó, cuándo y a dónde ir
 export default function ItemAvisoOperacion({ aviso, onIr }: Props) {
   const nuevo = !aviso.leido;
-  // Los equipos recibidos esperan su revisión de entrada; la tarea no completada se resuelve en
-  // Mantenimientos; lo demás se sigue en la renta
+  // Los equipos recibidos esperan su revisión de entrada; la falla de una salida y la tarea no completada
+  // se resuelven en Mantenimientos; lo demás (incluido el regreso con daños, para cobrarlo) se sigue en la renta
   const destino =
     aviso.tipo === "EQUIPOS_RECIBIDOS"
       ? { ruta: "/revisiones", texto: "Asignar revisión" }
-      : aviso.tipo === "TAREA_NO_COMPLETADA"
-        ? { ruta: "/mantenimientos", texto: "Ver mantenimientos" }
-        : aviso.rentaId !== null
-          ? { ruta: `/rentas/${aviso.rentaId}`, texto: "Ver renta" }
-          : null;
+      : aviso.tipo === "FALLA_REPORTADA"
+        ? { ruta: "/mantenimientos", texto: "Asignar mantenimiento" }
+        : aviso.tipo === "TAREA_NO_COMPLETADA"
+          ? { ruta: "/mantenimientos", texto: "Ver mantenimientos" }
+          : aviso.rentaId !== null
+            ? { ruta: `/rentas/${aviso.rentaId}`, texto: "Ver renta" }
+            : null;
 
   return (
     <li className={`panel-aviso${nuevo ? " panel-aviso-nuevo" : ""}`}>

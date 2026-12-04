@@ -37,6 +37,8 @@ import mx.montacargasobregon.backend.personal.modelo.Personal;
 import mx.montacargasobregon.backend.personal.modelo.TipoPersonal;
 import mx.montacargasobregon.backend.rentas.RentaDePrueba;
 import mx.montacargasobregon.backend.rentas.modelo.Renta;
+import mx.montacargasobregon.backend.revisiones.modelo.Revision;
+import mx.montacargasobregon.backend.revisiones.modelo.TipoRevision;
 import mx.montacargasobregon.backend.traslados.modelo.TipoTraslado;
 import mx.montacargasobregon.backend.traslados.modelo.Traslado;
 import mx.montacargasobregon.backend.usuarios.TipoUsuario;
@@ -126,6 +128,54 @@ class AvisoOperacionServiceTest {
     }
 
     @Test
+    void siLaTareaVuelveAlOperadorSeLeBorraElAvisoDeQueSeLaQuitaron() {
+        servicio.tareaRecuperada(entrega, operador);
+
+        verify(avisos).borrarDePersonal(100L, TipoAvisoOperacion.TAREA_REASIGNADA, "La tarea TR-0087 se reasignó");
+    }
+
+    @Test
+    void elEquipoListoParaEntregaLeLlegaALaOficina() {
+        when(usuarios.findAll()).thenReturn(List.of(daniela));
+
+        servicio.equipoListo(revisionDeSalida());
+
+        verify(avisos).saveAll(guardados.capture());
+        AvisoOperacion aviso = guardados.getValue().get(0);
+        assertEquals(TipoAvisoOperacion.EQUIPO_LISTO, aviso.getTipo());
+        assertEquals("Listo para entrega: MC-11", aviso.getTitulo());
+        assertEquals("Rafael Amaya terminó la revisión de salida. Renta R-2048, Constructora Yaqui.", aviso.getDetalle());
+    }
+
+    @Test
+    void laFallaEnLaSalidaPideAsignarElMantenimiento() {
+        when(usuarios.findAll()).thenReturn(List.of(daniela));
+
+        servicio.fallaReportada(revisionDeSalida(), "Frenos y dirección: Pedal sin presión");
+
+        verify(avisos).saveAll(guardados.capture());
+        AvisoOperacion aviso = guardados.getValue().get(0);
+        assertEquals(TipoAvisoOperacion.FALLA_REPORTADA, aviso.getTipo());
+        assertEquals("Falla en la revisión de salida: MC-11", aviso.getTitulo());
+        assertTrue(aviso.getDetalle().contains("reportó Frenos y dirección: Pedal sin presión. Asigna el mantenimiento."));
+    }
+
+    @Test
+    void elRegresoConDanosDiceQueEmpeoro() {
+        when(usuarios.findAll()).thenReturn(List.of(daniela));
+
+        servicio.regresoConDanos(revisionDeSalida(),
+                List.of("Llantas: de Bien a Atención", "Mástil y horquillas: de Bien a Falla"), true);
+
+        verify(avisos).saveAll(guardados.capture());
+        AvisoOperacion aviso = guardados.getValue().get(0);
+        assertEquals(TipoAvisoOperacion.REGRESO_CON_DANOS, aviso.getTipo());
+        assertEquals("Regresó con daños: MC-11", aviso.getTitulo());
+        assertEquals("Llantas: de Bien a Atención; Mástil y horquillas: de Bien a Falla. "
+                + "Se creó un mantenimiento por asignar. Renta R-2048, Constructora Yaqui.", aviso.getDetalle());
+    }
+
+    @Test
     void laTareaNoCompletadaLeLlegaALaOficinaConElMensajeDelMecanico() {
         when(usuarios.findAll()).thenReturn(List.of(daniela, patricia));
         Personal mecanico = new Personal("MEC-10", "Rafael", "Amaya", null, TipoPersonal.MECANICO);
@@ -171,5 +221,12 @@ class AvisoOperacionServiceTest {
         Usuario u = new Usuario(numero, "Nombre", "Apellido", null, correo, "hash", tipo);
         ReflectionTestUtils.setField(u, "id", id);
         return u;
+    }
+
+    private Revision revisionDeSalida() {
+        Revision revision = new Revision(entrega.getRenta().getEquipos().get(0), TipoRevision.SALIDA,
+                LocalDateTime.of(2026, 11, 24, 8, 0));
+        revision.asignar(new Personal("MEC-10", "Rafael", "Amaya", null, TipoPersonal.MECANICO));
+        return revision;
     }
 }

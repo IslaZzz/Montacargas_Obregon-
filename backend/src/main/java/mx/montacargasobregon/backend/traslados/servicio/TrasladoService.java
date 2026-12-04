@@ -171,13 +171,13 @@ public class TrasladoService {
 
                     // Sin conflicto en este bloque: revisar traslados del mismo día para dar contexto
                     List<Traslado> trasladosDelDia = repositorio.buscarPorOperadorYRango(
-                            op.getId(),
-                            inicioDia,
-                            finDia,
-                            EstadoTraslado.CANCELADO
-                    ).stream()
-                     .filter(t -> excluirId == null || !t.getId().equals(excluirId))
-                     .toList();
+                                    op.getId(),
+                                    inicioDia,
+                                    finDia,
+                                    EstadoTraslado.CANCELADO
+                            ).stream()
+                            .filter(t -> excluirId == null || !t.getId().equals(excluirId))
+                            .toList();
 
                     String motivo;
                     if (trasladosDelDia.isEmpty()) {
@@ -260,9 +260,11 @@ public class TrasladoService {
         traslado.asignarResponsable(operador);
         Traslado guardado = repositorio.save(traslado);
 
-        // OHU09: el operador anterior se entera en su app de que la tarea ya no es suya
+        // OHU09: el operador anterior se entera en su app de que la tarea ya no es suya.
+        // Si la tarea vuelve a alguien que ya la tenía, se le quita el aviso de que se la habían quitado.
         if (anterior != null && !anterior.getId().equals(operador.getId())) {
             avisos.tareaReasignada(guardado, anterior);
+            avisos.tareaRecuperada(guardado, operador);
         }
         return TrasladoResponse.from(guardado);
     }
@@ -342,4 +344,3 @@ public class TrasladoService {
         return sb.toString();
     }
 }
-

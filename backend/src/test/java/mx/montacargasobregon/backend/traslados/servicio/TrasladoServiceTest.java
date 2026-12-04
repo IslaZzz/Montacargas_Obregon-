@@ -318,6 +318,8 @@ class TrasladoServiceTest {
         servicio.asignar(200L, new AsignarTrasladoRequest(101L));
 
         verify(avisos).tareaReasignada(trasladoEntrega, operadorLuis);
+        // Si Ana ya la había tenido, su aviso de que se la quitaron deja de ser cierto
+        verify(avisos).tareaRecuperada(trasladoEntrega, operadorAna);
     }
 
     @Test
