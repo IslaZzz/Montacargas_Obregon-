@@ -15,6 +15,7 @@ export interface ApartadoProximo {
   equipos: EquipoApartado[];
   fechaInicio: string; // "2026-10-08"
   entregaDesde: string | null;
+  entregaConfirmada: boolean; // false mientras la oficina no la confirme con el cliente
   diasParaInicio: number; // 0 = hoy, 1 = mañana
   estadoCarta: Exclude<EstadoCarta, "FIRMADA">;
 }

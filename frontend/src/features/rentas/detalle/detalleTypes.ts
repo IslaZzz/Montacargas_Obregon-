@@ -54,6 +54,7 @@ export interface DetalleRenta {
   fechaFin: string;
   entregaDesde: string | null; // "2026-10-12T08:00:00"
   entregaHasta: string | null;
+  entregaConfirmada: boolean; // Mientras sea false, el horario de entrega es el previsto en la cotización
   recoleccionDesde: string | null;
   recoleccionHasta: string | null;
   precio: number; // Total con IVA de la cotización aceptada

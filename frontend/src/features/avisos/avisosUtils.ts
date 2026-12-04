@@ -64,16 +64,25 @@ export function textoInicio(a: ApartadoProximo) {
   return `Inicia el ${dia}, en ${a.diasParaInicio} días`;
 }
 
-// Qué hacer con la carta, según en qué va
+// Lo que falta, en minúsculas: "entrega sin confirmar" o "carta sin generar"
+export const textoPendiente = (a: ApartadoProximo) =>
+  a.entregaConfirmada ? `carta ${nombreCarta(a).toLowerCase()}` : "entrega sin confirmar";
+
+// Qué hacer: primero confirmar la entrega y después la carta, según en qué va
 export function accionCarta(a: ApartadoProximo) {
+  if (!a.entregaConfirmada) return { texto: "Confirmar entrega", icono: "event_available" };
   if (a.estadoCarta === "SIN_GENERAR") return { texto: "Generar carta", icono: "note_add" };
   if (a.estadoCarta === "GENERADA") return { texto: "Enviar carta", icono: "send" };
   return { texto: "Ver carta", icono: "visibility" };
 }
 
 // Pantalla de la carta de la renta (OHU-04). Cuando exista el detalle de la renta (OHU-03), llevar ahí.
-export const rutaCarta = (a: ApartadoProximo) => `/rentas/${a.rentaId}/carta`;
+// Si falta confirmar la entrega, lleva al detalle de la renta, donde se confirma
+export const rutaCarta = (a: ApartadoProximo) =>
+  a.entregaConfirmada ? `/rentas/${a.rentaId}/carta` : `/rentas/${a.rentaId}`;
 
 // Identifica un aviso para marcarlo como leído.
 // Incluye el estado de la carta: si la carta avanza (por ejemplo, ya se generó), se vuelve a avisar.
-export const claveAviso = (a: ApartadoProximo) => `${a.rentaId}-${a.estadoCarta}`;
+// Lo mismo al confirmar la entrega: el aviso cambia a la carta.
+export const claveAviso = (a: ApartadoProximo) =>
+  `${a.rentaId}-${a.entregaConfirmada ? a.estadoCarta : "SIN_CONFIRMAR"}`;

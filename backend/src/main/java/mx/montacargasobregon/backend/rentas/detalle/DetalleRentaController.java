@@ -26,6 +26,13 @@ public class DetalleRentaController {
         return servicio.obtener(id);
     }
 
+    /** PATCH /api/rentas/5/detalle/entrega: confirma el horario de entrega acordado con el cliente. */
+    @PatchMapping("/entrega")
+    public DetalleRentaResponse confirmarEntrega(@PathVariable Long id,
+                                                 @Valid @RequestBody HorarioRecoleccionRequest datos) {
+        return servicio.confirmarEntrega(id, datos);
+    }
+
     /** PATCH /api/rentas/5/detalle/recoleccion: confirma o cambia el horario de recolección. */
     @PatchMapping("/recoleccion")
     public DetalleRentaResponse confirmarRecoleccion(@PathVariable Long id,

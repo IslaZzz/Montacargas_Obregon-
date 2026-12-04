@@ -19,7 +19,8 @@ public record ApartadoProximoResponse(
         String cliente,
         List<EquipoApartado> equipos,
         LocalDate fechaInicio,
-        LocalDateTime entregaDesde, // Vacío si todavía no se confirma el horario
+        LocalDateTime entregaDesde, // Vacío si la renta no trae horario
+        boolean entregaConfirmada,  // Falso mientras la oficina no la confirme con el cliente
         long diasParaInicio,        // 0 = hoy, 1 = mañana
         EstadoCarta estadoCarta) {
 
@@ -47,6 +48,7 @@ public record ApartadoProximoResponse(
                 equipos,
                 renta.getFechaInicio(),
                 renta.getEntregaDesde(),
+                renta.isEntregaConfirmada(),
                 ChronoUnit.DAYS.between(hoy, renta.getFechaInicio()),
                 estadoCarta);
     }

@@ -16,6 +16,7 @@ import BloqueFacturas from "../../facturas/BloqueFacturas";
 import { obtenerDetalleRenta } from "./detalleApi";
 import type { DetalleRenta as Detalle, EstadoRenta } from "./detalleTypes";
 import { cuandoEs, diaLargo, diasDeRenta, periodo } from "./detalleUtils";
+import EntregaRenta from "./EntregaRenta";
 import RecoleccionRenta from "./RecoleccionRenta";
 import "../../../styles/clientes/registrar-cliente.css";
 import "../../../styles/cartas/carta-responsiva.css";
@@ -36,7 +37,7 @@ export function ChipRenta({ estado }: { estado: EstadoRenta }) {
 
 /**
  * Detalle de una renta (OHU-03): /rentas/:id.
- * Programada: arriba va la carta (OHU-04 y OHU-05). En curso: arriba va la recolección (OHU-12),
+ * Programada: arriba va la entrega mientras no se confirme y luego la carta (OHU-04 y OHU-05). En curso: arriba va la recolección (OHU-12),
  * y si la carta está generada sin firmar, su bloque sigue abajo para registrar la firma.
  * Abajo, las facturas del contrato de la renta (HU-25).
  */
@@ -61,6 +62,12 @@ export default function DetalleRenta() {
       activo = false;
     };
   }, [id]);
+
+  // Al confirmar la entrega, el bloque cambia al de la carta
+  function entregaActualizada(nuevo: Detalle, titulo: string, texto: string) {
+    setDetalle(nuevo);
+    setExito({ titulo, texto });
+  }
 
   function recoleccionActualizada(nuevo: Detalle, titulo: string, texto: string) {
     setDetalle(nuevo);
@@ -112,7 +119,8 @@ export default function DetalleRenta() {
   const operador = detalle.trasladoRecoleccion?.responsable ?? null;
   const firmada = carta?.estado === "FIRMADA";
 
-  // Programada: la carta mientras no se firme. En curso o después: la recolección
+  // Programada: primero se confirma la entrega y después va la carta mientras no se firme.
+  // En curso o después: la recolección
   let bloque;
   if (cancelada) {
     bloque = (
@@ -120,6 +128,8 @@ export default function DetalleRenta() {
         El cliente canceló el contrato antes de la entrega. Los equipos quedaron libres.
       </Aviso>
     );
+  } else if (programada && !detalle.entregaConfirmada) {
+    bloque = <EntregaRenta detalle={detalle} onActualizada={entregaActualizada} />;
   } else if (programada && carta === null && !errorCarta) {
     bloque = <p>Cargando carta…</p>;
   } else if (programada && carta !== null && !firmada) {
@@ -202,7 +212,9 @@ export default function DetalleRenta() {
                   {programada ? "local_shipping" : "event"}
                 </span>
                 <span className="detalle-renta-dato-texto">
-                  <small>{programada ? "Entrega" : "Fin de renta"}</small>
+                  <small>
+                    {programada ? (detalle.entregaConfirmada ? "Entrega" : "Entrega prevista") : "Fin de renta"}
+                  </small>
                   <strong>
                     {programada
                       ? detalle.entregaDesde
