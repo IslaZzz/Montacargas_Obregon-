@@ -15,6 +15,17 @@ export interface ConsultaCliente {
   hasta: string;
 }
 
+export interface CategoriaPublica {
+  id: number;
+  nombre: string;
+}
+
+export interface CategoriaLibre {
+  categoriaId: number;
+  categoria: string;
+  libres: number;
+}
+
 export interface DireccionEntrega {
   calle: string;
   numero: string;
