@@ -98,9 +98,12 @@ export default function ConsultarEquipos() {
   // La categoría acota todo; el estado solo la tabla, para que los conteos sigan completos
   // El buscador encuentra por número de unidad o por marca y modelo
   const buscado = texto.trim().toLowerCase();
-  const encontrados = buscado
-    ? equipos.filter((e) => `${e.numeroUnidad} ${e.equipo}`.toLowerCase().includes(buscado))
-    : equipos;
+  // Con las fechas al revés la tabla queda vacía y el mensaje sale en ella, como en las demás consultas
+  const encontrados = fechasAlReves
+    ? []
+    : buscado
+      ? equipos.filter((e) => `${e.numeroUnidad} ${e.equipo}`.toLowerCase().includes(buscado))
+      : equipos;
   const deLaCategoria =
     categoria === "all" ? encontrados : encontrados.filter((e) => e.categoria === categoria);
   const visibles = estado === "all" ? deLaCategoria : deLaCategoria.filter((e) => e.estado === estado);
@@ -233,15 +236,18 @@ export default function ConsultarEquipos() {
         {periodoIncompleto && (
           <p className="equipos-ayuda">Elige las dos fechas para ver el estado en ese periodo.</p>
         )}
-        {fechasAlReves && (
-          <p className="equipos-ayuda">La fecha de inicio no puede ser después de la fecha de fin.</p>
-        )}
 
         <DataTable
           columns={columnas}
           data={visibles}
           getRowKey={(row) => row.id}
-          emptyMessage={cargando ? "Cargando equipos…" : "No hay equipos con estos filtros."}
+          emptyMessage={
+            fechasAlReves
+              ? "La fecha de inicio no puede ser después de la fecha de fin."
+              : cargando
+                ? "Cargando equipos…"
+                : "No hay equipos con estos filtros."
+          }
         />
       </div>
 
