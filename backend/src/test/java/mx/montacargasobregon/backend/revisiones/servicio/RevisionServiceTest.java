@@ -234,7 +234,7 @@ class RevisionServiceTest {
     }
 
     @Test
-    void registrarResultado_entradaConDanio_creaMantenimientoSinFechaYDevuelveElEquipo() {
+    void registrarResultado_entradaConDanio_creaMantenimientoConSieteDiasYDevuelveElEquipo() {
         Revision entrada = entradaAsignada();
         when(repositorio.findById(32L)).thenReturn(Optional.of(entrada));
         when(repositorio.listar()).thenReturn(List.of(entrada));
@@ -244,7 +244,8 @@ class RevisionServiceTest {
 
         ArgumentCaptor<Mantenimiento> captor = ArgumentCaptor.forClass(Mantenimiento.class);
         verify(mantenimientoRepositorio).save(captor.capture());
-        assertNull(captor.getValue().getFechaLimite());
+        // Sin entrega que lo espere, tiene 7 días a partir de hoy
+        assertEquals(LocalDate.now().plusDays(7), captor.getValue().getFechaLimite().toLocalDate());
         verify(avanceRenta).equipoDevuelto(entrada.getEquipoRenta());
     }
 
