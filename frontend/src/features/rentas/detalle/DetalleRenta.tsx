@@ -222,6 +222,7 @@ export default function DetalleRenta() {
               folio={detalle.folio}
               cliente={detalle.cliente}
               estadoRenta={detalle.estado}
+              fechaInicio={detalle.fechaInicio}
               equipos={detalle.equipos}
               danosReportados={detalle.danosReportados}
               onAbrir={() => setExito(null)}

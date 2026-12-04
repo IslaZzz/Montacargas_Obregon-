@@ -124,8 +124,8 @@
 }
 
 .cobros-fila-info span {
-  font-size: 13px;
-  color: var(--text-foreground);
+  font-size: 15px;
+  color: var(--primary-teal);
 }
 
 .cobro-monto {
@@ -294,4 +294,30 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* Sugerencias de concepto: los daños reportados del equipo elegido (F-64) */
+.cobro-sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -4px;
+}
+.cobro-sugerencias-titulo {
+  width: 100%;
+  font-size: 14px;
+  color: var(--primary-teal);
+}
+.cobro-sugerencia {
+  padding: 6px 12px;
+  border: 1px solid var(--primary-teal);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--primary-teal);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cobro-sugerencia:hover {
+  background: var(--off-white-background);
 }
