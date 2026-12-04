@@ -76,6 +76,7 @@ export default function EditarPersonal() {
         }
         textoGuardar="Guardar cambios"
         inicial={personal}
+        puestoFijo
         avisoCodigo={`Con este código entra a la app móvil. Si lo cambias, tendrá que entrar con el nuevo (ahora es ${personal.codigo}).`}
         accionExtra={
           personal.activo ? (

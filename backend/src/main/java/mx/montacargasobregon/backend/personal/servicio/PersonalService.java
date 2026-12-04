@@ -98,7 +98,7 @@ public class PersonalService {
 
     /**
      * Cambia los datos de alguien del personal.
-     * BUG-17: el rol no se cambia mientras tenga trabajo pendiente, igual que la baja.
+     * El puesto se elige al registrar y ya no cambia: su historial queda con ese puesto.
      */
     @Transactional
     public Personal actualizar(Long id, PersonalRequest datos) {
@@ -111,12 +111,8 @@ public class PersonalService {
         }
 
         if (datos.tipo() != personal.getTipo()) {
-            List<String> pendientes = pendientesDe(id);
-            if (!pendientes.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "No se puede cambiar el rol: tiene pendientes " + unir(pendientes)
-                                + ". Reasígnalos o termínalos primero.");
-            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El puesto no se puede cambiar después de registrar a la persona.");
         }
 
         personal.actualizar(codigo, datos.nombres().trim(), datos.apellidoPaterno().trim(),

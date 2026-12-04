@@ -17,6 +17,7 @@ interface FormularioPersonalProps {
   inicial?: Personal; // Al editar, los datos actuales
   avisoCodigo?: ReactNode; // Nota junto al código
   accionExtra?: ReactNode; // Al editar: el botón "Dar de baja"
+  puestoFijo?: boolean; // Al editar: el puesto se ve pero ya no se cambia
   onGuardar: (datos: DatosPersonal) => Promise<void>;
 }
 
@@ -53,6 +54,7 @@ export default function FormularioPersonal({
   inicial,
   avisoCodigo,
   accionExtra,
+  puestoFijo = false,
   onGuardar,
 }: FormularioPersonalProps) {
   const navigate = useNavigate();
@@ -146,7 +148,7 @@ export default function FormularioPersonal({
         <section className="tarjeta personal-tarjeta">
           <fieldset className="personal-tipos" aria-invalid={errores.tipo ? true : undefined}>
             <legend className="campo-etiqueta">
-              Puesto <small>(obligatorio)</small>
+              Puesto {!puestoFijo && <small>(obligatorio)</small>}
             </legend>
             <div className="personal-tipos-opciones">
               {(["OP_TRASLADO", "MECANICO"] as const).map((t) => (
@@ -156,6 +158,7 @@ export default function FormularioPersonal({
                     name="tipo"
                     value={t}
                     checked={datos.tipo === t}
+                    disabled={puestoFijo}
                     onChange={() => cambiar("tipo", t)}
                   />
                   <span className="material-symbols-rounded" aria-hidden="true">
@@ -170,6 +173,12 @@ export default function FormularioPersonal({
                 <span className="material-symbols-rounded">error</span>
                 {errores.tipo}
               </span>
+            )}
+            {puestoFijo && (
+              <p className="nota">
+                <span className="material-symbols-rounded">lock</span>
+                El puesto no se cambia después de registrar a la persona.
+              </p>
             )}
           </fieldset>
 
